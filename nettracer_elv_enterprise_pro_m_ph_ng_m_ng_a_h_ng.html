@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetTracer ELV & Enterprise Pro - Dahua, Amer, MikroTik, DrayTek, Sophos, Fortinet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            overflow: hidden;
+        }
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .workspace-grid {
+            background-color: #f8fafc;
+            background-image:
+                linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+                linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .device-node {
+            transition: box-shadow 0.12s ease;
+        }
+        .device-node:hover {
+            z-index: 30;
+        }
+        .device-node.selected {
+            box-shadow: 0 0 0 2px #0284c7, 0 6px 16px rgba(2, 132, 199, 0.25);
+            border-radius: 10px;
+            background-color: rgba(224, 242, 254, 0.9);
+        }
+        .note-node {
+            transition: box-shadow 0.12s ease;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .light-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+        .light-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; }
+        .packet-anim { filter: drop-shadow(0 2px 5px rgba(0,0,0,0.4)); }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-800 h-screen w-screen flex flex-col">
+
+    <!-- ==================== TOP MENU & TOOLBAR ==================== -->
+    <header class="bg-slate-900 text-slate-100 border-b border-slate-700 flex flex-col shrink-0 z-40">
+        <!-- Row 1: Brand & File / Presets -->
+        <div class="flex items-center justify-between px-3 py-1.5 border-b border-slate-800 text-xs">
+            <div class="flex items-center gap-3 flex-wrap">
+                <div class="flex items-center gap-2 font-bold text-sm text-sky-400">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>
+                        <circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="16" cy="10" r="1.5" fill="currentColor"/>
+                        <path d="M9.5 10h5" stroke-dasharray="2 2"/>
+                    </svg>
+                    <span>NetTracer ELV & Enterprise Pro</span>
+                    <span class="hidden sm:inline text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded font-medium">Dahua • Amer • MikroTik • DrayTek • Sophos • Fortinet</span>
+                </div>
+                <div class="h-4 w-px bg-slate-700 hidden md:block"></div>
+                <!-- Preset Topologies -->
+                <div class="relative group">
+                    <button class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded transition flex items-center gap-1 text-sky-300 font-medium">
+                        <span>📂 Lab Mẫu (Presets) ▾</span>
+                    </button>
+                    <div class="absolute left-0 top-full mt-1 w-80 bg-slate-800 border border-slate-700 rounded-lg shadow-2xl hidden group-hover:block py-1 z-50">
+                        <button onclick="loadPreset('cctv_forti')" class="w-full text-left px-3 py-2 hover:bg-slate-700 text-slate-200 flex flex-col">
+                            <span class="font-semibold text-emerald-400">1. Hệ thống CCTV Dahua + Core 10G + FortiGate 100F</span>
+                            <span class="text-[10px] text-slate-400">FortiGate 100F → DH-S5500 (Fiber) → DH-PFS4226 PoE → 2x Cam + NVR + PC</span>
+                        </button>
+                        <button onclick="loadPreset('office_mikrotik')" class="w-full text-left px-3 py-2 hover:bg-slate-700 text-slate-200 flex flex-col border-t border-slate-700/60">
+                            <span class="font-semibold text-sky-400">2. Văn phòng VLAN: MikroTik RB5009 + Amer SR24G4X</span>
+                            <span class="text-[10px] text-slate-400">MikroTik RB5009 → Amer SR24G4X → SR24G2S-POE → PC, IP Phone, Server</span>
+                        </button>
+                        <button onclick="loadPreset('multiwan_sophos')" class="w-full text-left px-3 py-2 hover:bg-slate-700 text-slate-200 flex flex-col border-t border-slate-700/60">
+                            <span class="font-semibold text-amber-400">3. Multi-WAN DrayTek Vigor3910 + Sophos XGS 2100</span>
+                            <span class="text-[10px] text-slate-400">Vigor3910 → Sophos XGS 2100 → Dahua CS4226 → Cam + NVR + Admin PC</span>
+                        </button>
+                    </div>
+                </div>
+                <button onclick="exportJSON()" class="px-2 py-1 hover:bg-slate-800 rounded transition" title="Lưu sơ đồ JSON">💾 Lưu JSON</button>
+                <label class="px-2 py-1 hover:bg-slate-800 rounded transition cursor-pointer" title="Mở file JSON">
+                    📥 Mở JSON
+                    <input type="file" id="importFile" accept=".json" class="hidden" onchange="importJSON(event)">
+                </label>
+                <button onclick="clearWorkspace()" class="px-2 py-1 hover:bg-rose-900/50 text-rose-300 rounded transition" title="Xóa toàn bộ sơ đồ">🗑️ Làm mới</button>
+            </div>
+            <div class="flex items-center gap-2 text-slate-400">
+                <span class="hidden lg:inline text-[11px] bg-slate-800 px-2 py-0.5 rounded text-slate-300">Logical Workspace</span>
+            </div>
+        </div>
+
+        <!-- Row 2: Packet Tracer Icon Tools -->
+        <div class="flex items-center justify-between px-3 py-1.5 bg-slate-800/90 gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5">
+                <button id="tool-select" onclick="setTool('select')" class="tool-btn px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 bg-sky-600 text-white shadow-sm" title="Chọn & Di chuyển (V)">
+                    <span>🖱️</span><span class="hidden md:inline">Chọn (V)</span>
+                </button>
+                <button id="tool-inspect" onclick="setTool('inspect')" class="tool-btn px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200" title="Soi bảng định tuyến / VLAN / PoE (I)">
+                    <span>🔍</span><span class="hidden md:inline">Inspect (I)</span>
+                </button>
+                <button id="tool-delete" onclick="setTool('delete')" class="tool-btn px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200" title="Xóa thiết bị / dây cáp (X)">
+                    <span class="text-rose-400">✖</span><span class="hidden md:inline">Xóa (X)</span>
+                </button>
+                <button id="tool-note" onclick="setTool('note')" class="tool-btn px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200" title="Thêm ghi chú văn bản (N)">
+                    <span>📝</span><span class="hidden md:inline">Ghi chú (N)</span>
+                </button>
+                <div class="h-5 w-px bg-slate-600 mx-1"></div>
+                <button id="tool-pdu" onclick="setTool('pdu')" class="tool-btn px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200" title="Gửi gói tin Ping (Simple PDU - P)">
+                    <span>✉️</span><span class="hidden md:inline">Simple PDU (Ping)</span>
+                </button>
+                <div class="h-5 w-px bg-slate-600 mx-1"></div>
+                <!-- Zoom Controls -->
+                <div class="flex items-center bg-slate-700 rounded overflow-hidden">
+                    <button onclick="adjustZoom(-0.1)" class="px-2 py-1.5 hover:bg-slate-600 text-xs" title="Thu nhỏ">➖</button>
+                    <button onclick="resetZoom()" class="px-2 py-1.5 hover:bg-slate-600 text-xs font-mono-code border-x border-slate-600" id="zoomLabel">100%</button>
+                    <button onclick="adjustZoom(0.1)" class="px-2 py-1.5 hover:bg-slate-600 text-xs" title="Phóng to">➕</button>
+                </div>
+            </div>
+
+            <!-- Action Hint -->
+            <div id="actionHint" class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-full hidden xl:flex items-center gap-2">
+                <span>💡 Click thiết bị để mở Physical / Config / Web GUI / CLI / Desktop. Kéo thả để di chuyển.</span>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="flex items-center gap-2 text-[11px] text-slate-300 font-mono-code">
+                <span id="statDevices" class="bg-slate-900 px-2 py-1 rounded border border-slate-700">0 Thiết bị</span>
+                <span id="statLinks" class="bg-slate-900 px-2 py-1 rounded border border-slate-700">0 Cáp</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE AREA ==================== -->
+    <div class="flex-1 flex relative overflow-hidden">
+        
+        <!-- Interactive Canvas Container -->
+        <div id="workspaceContainer" class="flex-1 relative workspace-grid overflow-auto cursor-default light-scroll"
+             ondragover="event.preventDefault()" ondrop="handleWorkspaceDrop(event)">
+            
+            <!-- Zoomable Inner Canvas -->
+            <div id="canvasInner" class="relative w-[2200px] h-[1400px] origin-top-left">
+                <!-- SVG Layer for Cables, Link Triangles, and Animated Packets -->
+                <svg id="svgLayer" class="absolute inset-0 w-full h-full pointer-events-none z-10">
+                    <g id="linksGroup" class="pointer-events-auto"></g>
+                    <g id="packetLayer"></g>
+                </svg>
+
+                <!-- HTML Layer for Devices & Notes -->
+                <div id="devicesLayer" class="absolute inset-0 z-20 pointer-events-none"></div>
+            </div>
+
+            <!-- Hover Tooltip -->
+            <div id="deviceTooltip" class="fixed hidden z-50 bg-slate-900/95 text-slate-100 text-xs rounded-lg shadow-2xl border border-slate-700 p-2.5 pointer-events-none max-w-xs"></div>
+
+            <!-- Port Selection Popover -->
+            <div id="portPopover" class="fixed hidden z-50 bg-white text-slate-800 rounded-lg shadow-2xl border border-slate-300 w-64 overflow-hidden">
+                <div class="bg-slate-900 text-white px-3 py-1.5 text-xs font-semibold flex justify-between items-center">
+                    <span id="portPopoverTitle">Chọn cổng kết nối</span>
+                    <button onclick="closePortPopover()" class="text-slate-400 hover:text-white">✕</button>
+                </div>
+                <div id="portPopoverList" class="max-h-64 overflow-y-auto light-scroll divide-y divide-slate-100 text-xs"></div>
+            </div>
+        </div>
+
+        <!-- ==================== SIMULATION PANEL (Right Collapsible) ==================== -->
+        <aside id="simPanel" class="hidden w-80 bg-white border-l border-slate-300 flex-col shrink-0 z-30 shadow-xl">
+            <div class="bg-slate-900 text-white px-3 py-2 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-semibold text-xs">
+                    <span>⏱️ Simulation Panel</span>
+                    <span class="bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded text-[10px] font-bold">EVENT LIST</span>
+                </div>
+                <button onclick="setMode('realtime')" class="text-slate-400 hover:text-white text-xs">✕</button>
+            </div>
+            
+            <!-- Play Controls -->
+            <div class="p-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-1.5">
+                <button onclick="simReset()" class="px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 rounded text-xs font-medium text-slate-700" title="Đặt lại mô phỏng">⏮️ Reset</button>
+                <button id="btnSimPlay" onclick="simTogglePlay()" class="flex-1 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded text-xs font-semibold shadow-sm">▶️ Auto Play</button>
+                <button onclick="simStepForward()" class="px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 rounded text-xs font-medium text-slate-700" title="Bước tiếp theo">⏭️ Step</button>
+            </div>
+
+            <!-- Event List Table -->
+            <div class="flex-1 overflow-y-auto light-scroll">
+                <table class="w-full text-[11px] text-left border-collapse">
+                    <thead class="bg-slate-200 text-slate-700 sticky top-0">
+                        <tr>
+                            <th class="p-1.5 border-b border-slate-300">Time</th>
+                            <th class="p-1.5 border-b border-slate-300">Last Dev</th>
+                            <th class="p-1.5 border-b border-slate-300">At Dev</th>
+                            <th class="p-1.5 border-b border-slate-300">Type</th>
+                        </tr>
+                    </thead>
+                    <tbody id="simEventTable" class="divide-y divide-slate-100">
+                        <tr><td colspan="4" class="p-4 text-center text-slate-400 italic">Dùng công cụ Simple PDU (Ping) hoặc trình duyệt PC để tạo gói tin mô phỏng.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Event Info Box -->
+            <div class="p-2.5 bg-slate-50 border-t border-slate-200 text-xs text-slate-700 min-h-[72px]">
+                <div class="font-semibold text-slate-800 mb-0.5">Chi tiết gói tin (OSI Layer):</div>
+                <div id="simEventInfoText" class="text-[11px] leading-snug text-slate-600">Chưa có sự kiện nào.</div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ==================== BOTTOM DOCK & MODE / PDU PANEL ==================== -->
+    <footer class="h-52 bg-slate-900 border-t border-slate-700 flex shrink-0 z-40">
+        
+        <!-- Left & Center: Device & Cable Dock with Filter & Search -->
+        <div class="flex-1 flex flex-col min-w-0 border-r border-slate-700">
+            <!-- Category Tabs + Search -->
+            <div class="flex items-center justify-between bg-slate-950 px-2 pt-1.5 gap-2 border-b border-slate-800">
+                <div class="flex items-center gap-1 overflow-x-auto">
+                    <button onclick="switchDockTab('dahua_sw')" id="tab-dahua_sw" class="dock-tab px-2.5 py-1.5 text-xs font-semibold rounded-t-md bg-slate-800 text-sky-400 border-t border-x border-slate-700 shrink-0">Dahua Switches (23)</button>
+                    <button onclick="switchDockTab('amer_sw')" id="tab-amer_sw" class="dock-tab px-2.5 py-1.5 text-xs font-semibold rounded-t-md text-slate-400 hover:text-slate-200 shrink-0">Amer Switches (19)</button>
+                    <button onclick="switchDockTab('routers_fw')" id="tab-routers_fw" class="dock-tab px-2.5 py-1.5 text-xs font-semibold rounded-t-md text-slate-400 hover:text-slate-200 shrink-0">Routers & Firewalls (17)</button>
+                    <button onclick="switchDockTab('dahua_elv')" id="tab-dahua_elv" class="dock-tab px-2.5 py-1.5 text-xs font-semibold rounded-t-md text-slate-400 hover:text-slate-200 shrink-0">Dahua CCTV & ELV (8)</button>
+                    <button onclick="switchDockTab('end')" id="tab-end" class="dock-tab px-2.5 py-1.5 text-xs font-semibold rounded-t-md text-slate-400 hover:text-slate-200 shrink-0">End Devices</button>
+                    <button onclick="switchDockTab('cables')" id="tab-cables" class="dock-tab px-2.5 py-1.5 text-xs font-semibold rounded-t-md text-amber-400 hover:text-amber-300 shrink-0">⚡ Connections</button>
+                </div>
+                <div class="pb-1 hidden sm:block shrink-0">
+                    <input id="dockSearch" type="text" oninput="renderDockItems()" placeholder="🔍 Tìm mã thiết bị..." class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded px-2.5 py-1 w-44 outline-none focus:border-sky-500">
+                </div>
+            </div>
+
+            <!-- Series/Brand Sub-Filter Bar -->
+            <div id="dockFilterBar" class="bg-slate-900 px-2.5 py-1 flex items-center gap-1.5 overflow-x-auto border-b border-slate-800 shrink-0">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Items Palette -->
+            <div id="dockItems" class="flex-1 bg-slate-800/95 p-2 flex items-center gap-2 overflow-x-auto">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+
+        <!-- Right: Mode Switcher + PDU Result Table -->
+        <div class="w-80 md:w-96 bg-slate-900 flex flex-col shrink-0">
+            <!-- Packet Tracer Style Mode Switcher -->
+            <div class="px-2.5 py-1.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2">
+                <div class="flex items-center bg-slate-900 p-0.5 rounded-md border border-slate-700">
+                    <button id="mode-realtime" onclick="setMode('realtime')" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-emerald-600 text-white transition flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> Realtime
+                    </button>
+                    <button id="mode-simulation" onclick="setMode('simulation')" class="px-2.5 py-1 rounded text-[11px] font-semibold text-slate-400 hover:text-white transition">
+                        ⏱️ Simulation
+                    </button>
+                </div>
+                <button onclick="clearPDUs()" class="text-[11px] text-rose-400 hover:text-rose-300 px-1.5 py-0.5 rounded hover:bg-slate-800">Xóa PDU</button>
+            </div>
+            <!-- PDU Table -->
+            <div class="flex-1 overflow-y-auto bg-slate-900">
+                <table class="w-full text-[11px] text-left">
+                    <thead class="bg-slate-800 text-slate-400 sticky top-0">
+                        <tr>
+                            <th class="px-2 py-1">Status</th>
+                            <th class="px-2 py-1">Source</th>
+                            <th class="px-2 py-1">Dest</th>
+                            <th class="px-2 py-1">Type</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pduTableBody" class="divide-y divide-slate-800 text-slate-300">
+                        <tr><td colspan="4" class="p-3 text-center text-slate-500 italic">Chưa có gói tin Ping/HTTP nào.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== DEVICE INSPECTOR MODAL ==================== -->
+    <div id="deviceModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs hidden items-center justify-center z-50 p-3">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-300 w-full max-w-5xl h-[640px] max-h-[92vh] flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div id="modalDeviceIcon" class="w-9 h-9 rounded bg-slate-800 flex items-center justify-center p-1"></div>
+                    <div>
+                        <h2 id="modalTitle" class="font-bold text-sm">Device Name</h2>
+                        <p id="modalSubtitle" class="text-[11px] text-slate-400">Vendor • Model</p>
+                    </div>
+                </div>
+                <button onclick="closeDeviceModal()" class="text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 text-sm">✕ Đóng</button>
+            </div>
+
+            <!-- Modal Tabs -->
+            <div class="bg-slate-100 border-b border-slate-200 px-4 flex gap-1 pt-2 shrink-0 overflow-x-auto">
+                <button onclick="switchModalTab('physical')" id="mtab-physical" class="modal-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg bg-white text-sky-700 border-t border-x border-slate-200 shrink-0">🔌 Physical</button>
+                <button onclick="switchModalTab('config')" id="mtab-config" class="modal-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg text-slate-600 hover:text-slate-900 shrink-0">⚙️ Config</button>
+                <button onclick="switchModalTab('webgui')" id="mtab-webgui" class="modal-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg text-slate-600 hover:text-slate-900 shrink-0">🌐 Web GUI</button>
+                <button onclick="switchModalTab('cli')" id="mtab-cli" class="modal-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg text-slate-600 hover:text-slate-900 shrink-0">💻 CLI</button>
+                <button onclick="switchModalTab('desktop')" id="mtab-desktop" class="modal-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg text-slate-600 hover:text-slate-900 shrink-0 hidden">🖥️ Desktop</button>
+            </div>
+
+            <!-- Modal Body -->
+            <div id="modalContent" class="flex-1 overflow-y-auto light-scroll bg-white relative">
+                <!-- Dynamic content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div id="toastContainer" class="fixed top-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+    <script>
+        // ==========================================
+        // 1. PORT BUILDER & COMPLETE DEVICE CATALOG
+        // ==========================================
+        function makePorts(specs) {
+            // specs: array of { prefix, count, type, poe, startAt }
+            const ports = [];
+            specs.forEach(s => {
+                const start = s.startAt || 1;
+                for (let i = 0; i < s.count; i++) {
+                    ports.push({
+                        name: `${s.prefix}${start + i}`,
+                        type: s.type || 'copper',
+                        poe: !!s.poe,
+                        speed: s.speed || '1G'
+                    });
+                }
+            });
+            return ports;
+        }
+
+        const CATALOG = {
+            dahua_sw: [
+                // Unmanaged / Desktop PoE
+                { model: 'DH-PFS3005-4ET-36', vendor: 'Dahua', series: 'Unmanaged PoE', type: 'poe_switch', managed: false, poeBudget: 36, desc: '4xFE PoE + 1xFE, 36W',
+                  ports: makePorts([{prefix:'PoE-',count:4,poe:true,speed:'100M'},{prefix:'Uplink-',count:1,speed:'100M'}]) },
+                { model: 'DH-PFS3010-8ET-96', vendor: 'Dahua', series: 'Unmanaged PoE', type: 'poe_switch', managed: false, poeBudget: 96, desc: '8xFE PoE + 2xGE, 96W',
+                  ports: makePorts([{prefix:'PoE-',count:8,poe:true,speed:'100M'},{prefix:'GE-',count:2}]) },
+                { model: 'DH-PFS3009-8ET1GT-96', vendor: 'Dahua', series: 'Unmanaged PoE', type: 'poe_switch', managed: false, poeBudget: 96, desc: '8xFE PoE + 1xGE, 96W',
+                  ports: makePorts([{prefix:'PoE-',count:8,poe:true,speed:'100M'},{prefix:'GE-',count:1}]) },
+                // Cloud Managed (CS4000 / CS4200)
+                { model: 'DH-CS4006-4ET2GT-60', vendor: 'Dahua', series: 'Cloud CS4000/4200', type: 'poe_switch', managed: true, poeBudget: 60, desc: '4xFE PoE + 2xGE, 60W',
+                  ports: makePorts([{prefix:'PoE-',count:4,poe:true,speed:'100M'},{prefix:'GE-',count:2}]) },
+                { model: 'DH-CS4010-8ET2GT-110', vendor: 'Dahua', series: 'Cloud CS4000/4200', type: 'poe_switch', managed: true, poeBudget: 110, desc: '8xFE PoE + 2xGE, 110W',
+                  ports: makePorts([{prefix:'PoE-',count:8,poe:true,speed:'100M'},{prefix:'GE-',count:2}]) },
+                { model: 'DH-CS4210-8GT-110', vendor: 'Dahua', series: 'Cloud CS4000/4200', type: 'poe_switch', managed: true, poeBudget: 110, desc: '8xGE PoE + 2xSFP, 110W',
+                  ports: makePorts([{prefix:'GE-PoE',count:8,poe:true},{prefix:'SFP-',count:2,type:'fiber'}]) },
+                { model: 'DH-CS4218-16ET-240', vendor: 'Dahua', series: 'Cloud CS4000/4200', type: 'poe_switch', managed: true, poeBudget: 240, desc: '16xFE PoE + 2xCombo, 240W',
+                  ports: makePorts([{prefix:'PoE-',count:16,poe:true,speed:'100M'},{prefix:'Combo-',count:2,type:'fiber'}]) },
+                { model: 'DH-CS4226-24ET-375', vendor: 'Dahua', series: 'Cloud CS4000/4200', type: 'poe_switch', managed: true, poeBudget: 375, desc: '24xFE PoE + 2xCombo, 375W',
+                  ports: makePorts([{prefix:'PoE-',count:24,poe:true,speed:'100M'},{prefix:'Combo-',count:2,type:'fiber'}]) },
+                { model: 'DH-CS4228-24GT-375', vendor: 'Dahua', series: 'Cloud CS4000/4200', type: 'poe_switch', managed: true, poeBudget: 375, desc: '24xGE PoE + 4xSFP, 375W',
+                  ports: makePorts([{prefix:'GE-PoE',count:24,poe:true},{prefix:'SFP-',count:4,type:'fiber'}]) },
+                // L2 Managed PoE (PFS4200 / PFS4400 / S4200)
+                { model: 'DH-PFS4210-8GT-DP', vendor: 'Dahua', series: 'L2 Managed PoE', type: 'poe_switch', managed: true, poeBudget: 240, desc: '8xGE PoE + 2xSFP, 240W',
+                  ports: makePorts([{prefix:'GE-PoE',count:8,poe:true},{prefix:'SFP-',count:2,type:'fiber'}]) },
+                { model: 'DH-PFS4218-16ET-240', vendor: 'Dahua', series: 'L2 Managed PoE', type: 'poe_switch', managed: true, poeBudget: 240, desc: '16xFE PoE + 2xCombo, 240W',
+                  ports: makePorts([{prefix:'PoE-',count:16,poe:true,speed:'100M'},{prefix:'Combo-',count:2,type:'fiber'}]) },
+                { model: 'DH-PFS4226-24ET-360', vendor: 'Dahua', series: 'L2 Managed PoE', type: 'poe_switch', managed: true, poeBudget: 360, desc: '24xFE PoE + 2xCombo, 360W',
+                  ports: makePorts([{prefix:'PoE-',count:24,poe:true,speed:'100M'},{prefix:'Combo-',count:2,type:'fiber'}]) },
+                { model: 'DH-S4228-24GT-240', vendor: 'Dahua', series: 'L2 Managed PoE', type: 'poe_switch', managed: true, poeBudget: 240, desc: '24xGE PoE + 4xSFP, 240W',
+                  ports: makePorts([{prefix:'GE-PoE',count:24,poe:true},{prefix:'SFP-',count:4,type:'fiber'}]) },
+                { model: 'DH-S4228-24GT-360', vendor: 'Dahua', series: 'L2 Managed PoE', type: 'poe_switch', managed: true, poeBudget: 360, desc: '24xGE PoE + 4xSFP, 360W',
+                  ports: makePorts([{prefix:'GE-PoE',count:24,poe:true},{prefix:'SFP-',count:4,type:'fiber'}]) },
+                { model: 'DH-PFS4428-24GT-370', vendor: 'Dahua', series: 'L2 Managed PoE', type: 'poe_switch', managed: true, poeBudget: 370, desc: '24xGE PoE + 4xSFP, 370W',
+                  ports: makePorts([{prefix:'GE-PoE',count:24,poe:true},{prefix:'SFP-',count:4,type:'fiber'}]) },
+                // Enterprise Access / Aggregation / Core (L2+/L3)
+                { model: 'DH-AS4300-24GT4GF', vendor: 'Dahua', series: 'Enterprise Core L2+/L3', type: 'switch', managed: true, desc: '24xGE + 4xSFP',
+                  ports: makePorts([{prefix:'GE1/0/',count:24},{prefix:'SFP1/0/',count:4,type:'fiber'}]) },
+                { model: 'DH-AS5600-24GT4XF', vendor: 'Dahua', series: 'Enterprise Core L2+/L3', type: 'core_switch', managed: true, isL3: true, desc: '24xGE + 4x10G SFP+',
+                  ports: makePorts([{prefix:'GE1/0/',count:24},{prefix:'XGE1/1/',count:4,type:'fiber',speed:'10G'}]) },
+                { model: 'DH-AS5600-24GF4XF', vendor: 'Dahua', series: 'Enterprise Core L2+/L3', type: 'core_switch', managed: true, isL3: true, desc: '24xSFP + 4x10G SFP+',
+                  ports: makePorts([{prefix:'SFP1/0/',count:24,type:'fiber'},{prefix:'XGE1/1/',count:4,type:'fiber',speed:'10G'}]) },
+                { model: 'DH-S5500-24GF4XF-E', vendor: 'Dahua', series: 'Enterprise Core L2+/L3', type: 'core_switch', managed: true, isL3: true, desc: '24xSFP + 4x10G SFP+ L3 Core',
+                  ports: makePorts([{prefix:'GE1/0/',count:4},{prefix:'SFP1/0/',count:20,type:'fiber'},{prefix:'XGE1/1/',count:4,type:'fiber',speed:'10G'}]) },
+                { model: 'DH-SG5036FX', vendor: 'Dahua', series: 'Enterprise Core L2+/L3', type: 'core_switch', managed: true, isL3: true, desc: '24xSFP + 12x10G SFP+ L3 Core',
+                  ports: makePorts([{prefix:'SFP1/0/',count:24,type:'fiber'},{prefix:'XGE1/1/',count:12,type:'fiber',speed:'10G'}]) },
+                // Industrial PoE
+                { model: 'DH-PFS3110-8ET-96', vendor: 'Dahua', series: 'Industrial PoE', type: 'ind_switch', managed: false, poeBudget: 96, desc: '8xFE PoE + 1xGE + 1xSFP, 96W',
+                  ports: makePorts([{prefix:'Ind-PoE',count:8,poe:true,speed:'100M'},{prefix:'GE-',count:1},{prefix:'SFP-',count:1,type:'fiber'}]) },
+                { model: 'DH-PFS3211-8GT-120', vendor: 'Dahua', series: 'Industrial PoE', type: 'ind_switch', managed: false, poeBudget: 120, desc: '8xGE PoE + 2xSFP + 1xGE, 120W',
+                  ports: makePorts([{prefix:'Ind-PoE',count:8,poe:true},{prefix:'GE-',count:1},{prefix:'SFP-',count:2,type:'fiber'}]) },
+                { model: 'DH-IS4210-8GT-120', vendor: 'Dahua', series: 'Industrial PoE', type: 'ind_switch', managed: true, poeBudget: 120, desc: '8xGE PoE + 2xSFP Managed, 120W',
+                  ports: makePorts([{prefix:'Ind-PoE',count:8,poe:true},{prefix:'SFP-',count:2,type:'fiber'}]) }
+            ],
+            amer_sw: [
+                // L2 Managed Gigabit / PoE (SR Series)
+                { model: 'SR8G2S', vendor: 'Amer Networks', series: 'SR Series (L2)', type: 'switch', managed: true, desc: '8xGE + 2xSFP',
+                  ports: makePorts([{prefix:'GE-',count:8},{prefix:'SFP-',count:2,type:'fiber'}]) },
+                { model: 'SR8G2S-POE', vendor: 'Amer Networks', series: 'SR Series (L2)', type: 'poe_switch', managed: true, poeBudget: 130, desc: '8xGE PoE + 2xSFP, 130W',
+                  ports: makePorts([{prefix:'PoE-',count:8,poe:true},{prefix:'SFP-',count:2,type:'fiber'}]) },
+                { model: 'SR16G2S', vendor: 'Amer Networks', series: 'SR Series (L2)', type: 'switch', managed: true, desc: '16xGE + 2xSFP',
+                  ports: makePorts([{prefix:'GE-',count:16},{prefix:'SFP-',count:2,type:'fiber'}]) },
+                { model: 'SR16G2S-POE', vendor: 'Amer Networks', series: 'SR Series (L2)', type: 'poe_switch', managed: true, poeBudget: 250, desc: '16xGE PoE + 2xSFP, 250W',
+                  ports: makePorts([{prefix:'PoE-',count:16,poe:true},{prefix:'SFP-',count:2,type:'fiber'}]) },
+                { model: 'SR24G2S', vendor: 'Amer Networks', series: 'SR Series (L2)', type: 'switch', managed: true, desc: '24xGE + 2xSFP',
+                  ports: makePorts([{prefix:'GE-',count:24},{prefix:'SFP-',count:2,type:'fiber'}]) },
+                { model: 'SR24G2S-POE', vendor: 'Amer Networks', series: 'SR Series (L2)', type: 'poe_switch', managed: true, poeBudget: 370, desc: '24xGE PoE + 2xSFP, 370W',
+                  ports: makePorts([{prefix:'PoE-',count:24,poe:true},{prefix:'SFP-',count:2,type:'fiber'}]) },
+                { model: 'SR24G4S-POE', vendor: 'Amer Networks', series: 'SR Series (L2)', type: 'poe_switch', managed: true, poeBudget: 370, desc: '24xGE PoE + 4xSFP, 370W',
+                  ports: makePorts([{prefix:'PoE-',count:24,poe:true},{prefix:'SFP-',count:4,type:'fiber'}]) },
+                { model: 'SR48G4S', vendor: 'Amer Networks', series: 'SR Series (L2)', type: 'switch', managed: true, desc: '48xGE + 4xSFP',
+                  ports: makePorts([{prefix:'GE-',count:48},{prefix:'SFP-',count:4,type:'fiber'}]) },
+                { model: 'SR48G4S-POE', vendor: 'Amer Networks', series: 'SR Series (L2)', type: 'poe_switch', managed: true, poeBudget: 740, desc: '48xGE PoE + 4xSFP, 740W',
+                  ports: makePorts([{prefix:'PoE-',count:48,poe:true},{prefix:'SFP-',count:4,type:'fiber'}]) },
+                // L2+/L3 10G Uplink & Core (SR-4X / SS2R / SS3R)
+                { model: 'SR24G4X', vendor: 'Amer Networks', series: '10G & Core (SR-4X/SS)', type: 'core_switch', managed: true, isL3: true, desc: '24xGE + 4x10G SFP+',
+                  ports: makePorts([{prefix:'GE-',count:24},{prefix:'SFP+-',count:4,type:'fiber',speed:'10G'}]) },
+                { model: 'SR24G4X-POE', vendor: 'Amer Networks', series: '10G & Core (SR-4X/SS)', type: 'core_switch', managed: true, isL3: true, poeBudget: 370, desc: '24xGE PoE + 4x10G SFP+, 370W',
+                  ports: makePorts([{prefix:'PoE-',count:24,poe:true},{prefix:'SFP+-',count:4,type:'fiber',speed:'10G'}]) },
+                { model: 'SR48G4X', vendor: 'Amer Networks', series: '10G & Core (SR-4X/SS)', type: 'core_switch', managed: true, isL3: true, desc: '48xGE + 4x10G SFP+',
+                  ports: makePorts([{prefix:'GE-',count:48},{prefix:'SFP+-',count:4,type:'fiber',speed:'10G'}]) },
+                { model: 'SS2R24G4X', vendor: 'Amer Networks', series: '10G & Core (SR-4X/SS)', type: 'core_switch', managed: true, isL3: true, desc: '24xGE + 4x10G SFP+ Stackable',
+                  ports: makePorts([{prefix:'GE-',count:24},{prefix:'XGE-',count:4,type:'fiber',speed:'10G'}]) },
+                { model: 'SS2R48G4X', vendor: 'Amer Networks', series: '10G & Core (SR-4X/SS)', type: 'core_switch', managed: true, isL3: true, desc: '48xGE + 4x10G SFP+ L2+',
+                  ports: makePorts([{prefix:'GE-',count:48},{prefix:'XGE-',count:4,type:'fiber',speed:'10G'}]) },
+                { model: 'SS3R24G4X', vendor: 'Amer Networks', series: '10G & Core (SR-4X/SS)', type: 'core_switch', managed: true, isL3: true, desc: '24xGE + 4x10G SFP+ L3 Core',
+                  ports: makePorts([{prefix:'GE-',count:24},{prefix:'XGE-',count:4,type:'fiber',speed:'10G'}]) },
+                { model: 'SS3R24F4X', vendor: 'Amer Networks', series: '10G & Core (SR-4X/SS)', type: 'core_switch', managed: true, isL3: true, desc: '24xSFP + 4x10G SFP+ L3 Fiber',
+                  ports: makePorts([{prefix:'SFP-',count:24,type:'fiber'},{prefix:'XGE-',count:4,type:'fiber',speed:'10G'}]) },
+                // Industrial & Media Converter
+                { model: 'ISW8G2S-POE', vendor: 'Amer Networks', series: 'Industrial & Converter', type: 'ind_switch', managed: true, poeBudget: 240, desc: '8xGE PoE + 2xSFP Ind, 240W',
+                  ports: makePorts([{prefix:'Ind-PoE',count:8,poe:true},{prefix:'SFP-',count:2,type:'fiber'}]) },
+                { model: 'ISW4G2S-POE', vendor: 'Amer Networks', series: 'Industrial & Converter', type: 'ind_switch', managed: true, poeBudget: 120, desc: '4xGE PoE + 2xSFP Ind, 120W',
+                  ports: makePorts([{prefix:'Ind-PoE',count:4,poe:true},{prefix:'SFP-',count:2,type:'fiber'}]) },
+                { model: 'MC1000-SFP', vendor: 'Amer Networks', series: 'Industrial & Converter', type: 'converter', managed: false, desc: 'Gigabit Fiber Media Converter',
+                  ports: makePorts([{prefix:'RJ45-',count:1},{prefix:'SFP-',count:1,type:'fiber'}]) }
+            ],
+            routers_fw: [
+                // MikroTik
+                { model: 'RB750Gr3', vendor: 'MikroTik', series: 'MikroTik', type: 'router', managed: true, isL3: true, desc: 'hEX 5xGE RouterOS',
+                  ports: makePorts([{prefix:'ether',count:5}]) },
+                { model: 'RB4011iGS+RM', vendor: 'MikroTik', series: 'MikroTik', type: 'router', managed: true, isL3: true, desc: '10xGE + 1x10G SFP+',
+                  ports: makePorts([{prefix:'ether',count:10},{prefix:'sfp-sfpplus',count:1,type:'fiber',speed:'10G'}]) },
+                { model: 'RB5009UG+S+IN', vendor: 'MikroTik', series: 'MikroTik', type: 'router', managed: true, isL3: true, desc: '1x2.5G + 7xGE + 1x10G SFP+',
+                  ports: makePorts([{prefix:'ether',count:8},{prefix:'sfp-sfpplus',count:1,type:'fiber',speed:'10G'}]) },
+                { model: 'CCR2004-1G-12S+2XS', vendor: 'MikroTik', series: 'MikroTik', type: 'router', managed: true, isL3: true, desc: '1xGE + 12x10G SFP+ + 2x25G',
+                  ports: makePorts([{prefix:'ether',count:1},{prefix:'sfp-sfpplus',count:12,type:'fiber',speed:'10G'},{prefix:'sfp28-',count:2,type:'fiber',speed:'25G'}]) },
+                { model: 'CCR2116-12G-4S+', vendor: 'MikroTik', series: 'MikroTik', type: 'router', managed: true, isL3: true, desc: '12xGE + 4x10G SFP+',
+                  ports: makePorts([{prefix:'ether',count:12},{prefix:'sfp-sfpplus',count:4,type:'fiber',speed:'10G'}]) },
+                // DrayTek
+                { model: 'Vigor2927', vendor: 'DrayTek', series: 'DrayTek', type: 'router', managed: true, isL3: true, desc: '2xWAN GE + 5xLAN GE',
+                  ports: makePorts([{prefix:'WAN',count:2},{prefix:'LAN',count:5}]) },
+                { model: 'Vigor2962', vendor: 'DrayTek', series: 'DrayTek', type: 'router', managed: true, isL3: true, desc: '2x2.5G/SFP WAN + 4xGE',
+                  ports: makePorts([{prefix:'WAN',count:2,type:'fiber',speed:'2.5G'},{prefix:'LAN',count:4}]) },
+                { model: 'Vigor3910', vendor: 'DrayTek', series: 'DrayTek', type: 'router', managed: true, isL3: true, desc: '4xSFP+/2.5G + 8xGE Multi-WAN',
+                  ports: makePorts([{prefix:'WAN',count:4},{prefix:'LAN',count:4},{prefix:'SFP+',count:4,type:'fiber',speed:'10G'}]) },
+                { model: 'Vigor3912', vendor: 'DrayTek', series: 'DrayTek', type: 'router', managed: true, isL3: true, desc: '2x10G SFP+ + 2x2.5G + 8xGE',
+                  ports: makePorts([{prefix:'WAN',count:2},{prefix:'LAN',count:8},{prefix:'SFP+',count:2,type:'fiber',speed:'10G'}]) },
+                // Sophos
+                { model: 'XGS 87', vendor: 'Sophos', series: 'Sophos', type: 'firewall', managed: true, isL3: true, isFirewall: true, desc: '5xGE Firewall SFOS',
+                  ports: makePorts([{prefix:'Port',count:5}]) },
+                { model: 'XGS 116', vendor: 'Sophos', series: 'Sophos', type: 'firewall', managed: true, isL3: true, isFirewall: true, desc: '8xGE + 1xSFP Firewall',
+                  ports: makePorts([{prefix:'Port',count:8},{prefix:'SFP',count:1,type:'fiber'}]) },
+                { model: 'XGS 2100', vendor: 'Sophos', series: 'Sophos', type: 'firewall', managed: true, isL3: true, isFirewall: true, desc: '8xGE + 2xSFP + 2x10G SFP+',
+                  ports: makePorts([{prefix:'Port',count:8},{prefix:'SFP',count:2,type:'fiber'},{prefix:'SFP+',count:2,type:'fiber',speed:'10G'}]) },
+                { model: 'XGS 3100', vendor: 'Sophos', series: 'Sophos', type: 'firewall', managed: true, isL3: true, isFirewall: true, desc: '8xGE + 2xSFP + 2x10G SFP+',
+                  ports: makePorts([{prefix:'Port',count:8},{prefix:'SFP',count:2,type:'fiber'},{prefix:'SFP+',count:2,type:'fiber',speed:'10G'}]) },
+                // Fortinet
+                { model: 'FortiGate 40F', vendor: 'Fortinet', series: 'Fortinet', type: 'firewall', managed: true, isL3: true, isFirewall: true, desc: '5xGE NGFW FortiOS',
+                  ports: makePorts([{prefix:'wan',count:1},{prefix:'lan',count:4}]) },
+                { model: 'FortiGate 60F', vendor: 'Fortinet', series: 'Fortinet', type: 'firewall', managed: true, isL3: true, isFirewall: true, desc: '10xGE NGFW FortiOS',
+                  ports: makePorts([{prefix:'wan',count:2},{prefix:'internal',count:8}]) },
+                { model: 'FortiGate 100F', vendor: 'Fortinet', series: 'Fortinet', type: 'firewall', managed: true, isL3: true, isFirewall: true, desc: '20xGE + 4xSFP + 2x10G SFP+',
+                  ports: makePorts([{prefix:'wan',count:2},{prefix:'port',count:16},{prefix:'sfp',count:4,type:'fiber'},{prefix:'x',count:2,type:'fiber',speed:'10G'}]) },
+                { model: 'FortiGate 200F', vendor: 'Fortinet', series: 'Fortinet', type: 'firewall', managed: true, isL3: true, isFirewall: true, desc: '18xGE + 8xSFP + 4x10G SFP+',
+                  ports: makePorts([{prefix:'wan',count:2},{prefix:'port',count:16},{prefix:'sfp',count:8,type:'fiber'},{prefix:'x',count:4,type:'fiber',speed:'10G'}]) }
+            ],
+            dahua_elv: [
+                { model: 'IPC-HFW4441T-AS', vendor: 'Dahua', series: 'IP Camera', type: 'camera', managed: true, poeDraw: 8, desc: '4MP PoE IP Camera, 8W',
+                  ports: makePorts([{prefix:'Eth0-PoE',count:1}]) },
+                { model: 'IPC-HFW5459T1-ASE-PV-PRO', vendor: 'Dahua', series: 'IP Camera', type: 'camera', managed: true, poeDraw: 12, desc: '4MP WizMind TiOC PoE, 12W',
+                  ports: makePorts([{prefix:'Eth0-PoE',count:1}]) },
+                { model: 'ETNVR5232-EI', vendor: 'Dahua', series: 'NVR / Storage', type: 'nvr', managed: true, hasMonitor: true, desc: '32-ch AI NVR',
+                  ports: makePorts([{prefix:'LAN',count:2}]) },
+                { model: 'ETNVR5432-EI', vendor: 'Dahua', series: 'NVR / Storage', type: 'nvr', managed: true, hasMonitor: true, desc: '32-ch 4-HDD AI NVR',
+                  ports: makePorts([{prefix:'LAN',count:2}]) },
+                { model: 'DHI-DSS7116DR', vendor: 'Dahua', series: 'NVR / Storage', type: 'dss', managed: true, hasMonitor: true, desc: 'DSS Pro VMS Server',
+                  ports: makePorts([{prefix:'Eth',count:4}]) },
+                { model: 'DHI-EVS7136S', vendor: 'Dahua', series: 'NVR / Storage', type: 'storage', managed: true, desc: '36-Bay Enterprise Storage',
+                  ports: makePorts([{prefix:'Eth',count:4}]) },
+                { model: 'ETASC4202B', vendor: 'Dahua', series: 'Access Control', type: 'access', managed: true, poeDraw: 10, desc: 'Access Controller PoE, 10W',
+                  ports: makePorts([{prefix:'Eth0-PoE',count:1}]) },
+                { model: 'DHI-ASI8216DA-W', vendor: 'Dahua', series: 'Access Control', type: 'access', managed: true, poeDraw: 12, desc: 'Palm/Face Terminal PoE, 12W',
+                  ports: makePorts([{prefix:'Eth0-PoE',count:1}]) }
+            ],
+            end: [
+                { model: 'PC-PT', vendor: 'Generic', series: 'End Device', type: 'pc', hasDesktop: true, desc: 'Desktop PC (Browser & CMD)',
+                  ports: makePorts([{prefix:'FastEthernet',count:1,startAt:0}]) },
+                { model: 'Laptop-PT', vendor: 'Generic', series: 'End Device', type: 'laptop', hasDesktop: true, desc: 'Laptop (Browser & CMD)',
+                  ports: makePorts([{prefix:'FastEthernet',count:1,startAt:0}]) },
+                { model: 'Server-PT', vendor: 'Generic', series: 'End Device', type: 'server', hasDesktop: true, desc: 'DHCP / DNS / HTTP Server',
+                  ports: makePorts([{prefix:'Gigabit',count:2,startAt:0}]) },
+                { model: 'IP-Phone-PoE', vendor: 'Generic', series: 'End Device', type: 'phone', poeDraw: 6, desc: 'VoIP Phone (PoE 6W)',
+                  ports: makePorts([{prefix:'Eth0-PoE',count:1}]) }
+            ]
+        };
+
+        const CABLES = [
+            { id: 'auto', name: 'Auto-Choose', color: '#f59e0b', desc: 'Tự động chọn cáp & cổng phù hợp', icon: '⚡' },
+            { id: 'straight', name: 'Copper Straight', color: '#1e293b', desc: 'Cáp đồng bấm thẳng (RJ45)', dash: '' },
+            { id: 'crossover', name: 'Copper Cross-Over', color: '#334155', desc: 'Cáp đồng bấm chéo (RJ45)', dash: '5,4' },
+            { id: 'fiber', name: 'Fiber Optic', color: '#f97316', desc: 'Cáp quang (SFP / 10G SFP+)', dash: '' },
+            { id: 'console', name: 'Console', color: '#38bdf8', desc: 'Cáp Console cấu hình', dash: '' }
+        ];
+
+        function getDeviceSVG(type, vendor) {
+            const vColor = vendor === 'Dahua' ? '#dc2626' : vendor === 'Amer Networks' ? '#059669' : vendor === 'MikroTik' ? '#0284c7' : vendor === 'DrayTek' ? '#ea580c' : vendor === 'Sophos' ? '#1d4ed8' : vendor === 'Fortinet' ? '#16a34a' : '#475569';
+            switch (type) {
+                case 'router':
+                    return `<svg viewBox="0 0 64 46" class="w-12 h-9"><rect x="4" y="10" width="56" height="26" rx="4" fill="${vColor}" stroke="#0f172a" stroke-width="2"/><path d="M18 18l5 5-5 5M46 28l-5-5 5-5M27 23h10" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="11" cy="17" r="2" fill="#4ade80"/></svg>`;
+                case 'firewall':
+                    return `<svg viewBox="0 0 64 46" class="w-12 h-9"><rect x="4" y="8" width="56" height="30" rx="4" fill="#1e293b" stroke="${vColor}" stroke-width="2.5"/><path d="M32 13l10 4v7c0 6-4.5 10.5-10 12-5.5-1.5-10-6-10-12v-7l10-4z" fill="${vColor}"/><path d="M29 24l2 2 5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+                case 'switch': case 'poe_switch': case 'core_switch': case 'ind_switch':
+                    return `<svg viewBox="0 0 64 40" class="w-12 h-8"><rect x="3" y="7" width="58" height="26" rx="3.5" fill="${vColor}" stroke="#0f172a" stroke-width="2"/><rect x="8" y="17" width="5" height="5" rx="0.8" fill="#e2e8f0"/><rect x="15" y="17" width="5" height="5" rx="0.8" fill="#e2e8f0"/><rect x="22" y="17" width="5" height="5" rx="0.8" fill="#e2e8f0"/><rect x="29" y="17" width="5" height="5" rx="0.8" fill="#e2e8f0"/><rect x="38" y="17" width="6" height="5" rx="0.8" fill="#fdba74"/><circle cx="52" cy="19.5" r="3" fill="${type.includes('poe')||type==='ind_switch'?'#fbbf24':'#4ade80'}"/>${type==='core_switch'?'<text x="8" y="14" fill="#fff" font-size="6.5" font-weight="bold">L3 10G</text>':type.includes('poe')?'<text x="8" y="14" fill="#fef08a" font-size="6.5" font-weight="bold">PoE+</text>':''}</svg>`;
+                case 'converter':
+                    return `<svg viewBox="0 0 64 38" class="w-11 h-8"><rect x="12" y="9" width="40" height="20" rx="3" fill="${vColor}" stroke="#0f172a" stroke-width="2"/><circle cx="24" cy="19" r="4" fill="#f97316"/><rect x="36" y="15" width="8" height="8" rx="1" fill="#e2e8f0"/></svg>`;
+                case 'camera':
+                    return `<svg viewBox="0 0 64 46" class="w-11 h-9"><path d="M10 14h34l7 8-7 8H10z" fill="#f8fafc" stroke="#dc2626" stroke-width="2.5"/><circle cx="43" cy="22" r="5" fill="#1e293b"/><circle cx="44" cy="21" r="1.5" fill="#38bdf8"/><path d="M18 30v10M12 40h12" stroke="#475569" stroke-width="3" stroke-linecap="round"/></svg>`;
+                case 'nvr': case 'dss': case 'storage':
+                    return `<svg viewBox="0 0 64 44" class="w-12 h-9"><rect x="4" y="6" width="56" height="32" rx="3" fill="#1e293b" stroke="${vColor}" stroke-width="2.5"/><rect x="9" y="14" width="26" height="15" rx="2" fill="#0f172a" stroke="#475569"/><circle cx="44" cy="18" r="2.5" fill="#ef4444"/><circle cx="52" cy="18" r="2.5" fill="#22c55e"/><text x="12" y="24" fill="#f87171" font-size="7.5" font-weight="bold">${type.toUpperCase()}</text></svg>`;
+                case 'access':
+                    return `<svg viewBox="0 0 64 48" class="w-10 h-9"><rect x="16" y="4" width="32" height="40" rx="4" fill="#1e293b" stroke="#dc2626" stroke-width="2"/><rect x="22" y="10" width="20" height="12" rx="2" fill="#38bdf8"/><circle cx="32" cy="32" r="4" fill="#4ade80"/></svg>`;
+                case 'pc':
+                    return `<svg viewBox="0 0 64 48" class="w-11 h-9"><rect x="10" y="6" width="44" height="28" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2"/><rect x="14" y="10" width="36" height="20" fill="#38bdf8"/><path d="M24 34l-4 8h24l-4-8z" fill="#64748b"/></svg>`;
+                case 'laptop':
+                    return `<svg viewBox="0 0 64 48" class="w-11 h-9"><rect x="12" y="8" width="40" height="24" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2"/><rect x="16" y="12" width="32" height="16" fill="#60a5fa"/><path d="M6 34h52l-4 6H10z" fill="#94a3b8" stroke="#0f172a" stroke-width="1.5"/></svg>`;
+                case 'server':
+                    return `<svg viewBox="0 0 64 52" class="w-10 h-10"><rect x="14" y="4" width="36" height="44" rx="3" fill="#1e293b" stroke="#0f172a" stroke-width="2"/><line x1="20" y1="14" x2="44" y2="14" stroke="#64748b" stroke-width="2"/><line x1="20" y1="22" x2="44" y2="22" stroke="#64748b" stroke-width="2"/><circle cx="24" cy="36" r="2.5" fill="#22c55e"/><circle cx="32" cy="36" r="2.5" fill="#38bdf8"/></svg>`;
+                case 'phone':
+                    return `<svg viewBox="0 0 64 48" class="w-10 h-9"><rect x="14" y="10" width="36" height="28" rx="4" fill="#334155" stroke="#0f172a" stroke-width="2"/><rect x="26" y="14" width="18" height="10" rx="1" fill="#38bdf8"/><rect x="18" y="14" width="5" height="20" rx="2" fill="#94a3b8"/></svg>`;
+                default:
+                    return `<svg viewBox="0 0 48 48" class="w-10 h-10"><rect x="8" y="8" width="32" height="32" rx="6" fill="${vColor}"/></svg>`;
+            }
+        }
+
+        // ==========================================
+        // 2. APPLICATION STATE
+        // ==========================================
+        let state = {
+            devices: [],
+            links: [],
+            notes: [],
+            pdus: [],
+            tool: 'select', // select | inspect | delete | note | pdu | connect
+            dockTab: 'dahua_sw',
+            dockFilter: 'ALL',
+            selectedCable: 'auto',
+            mode: 'realtime',
+            zoom: 1.0,
+            selectedDeviceId: null,
+            connectingFrom: null,
+            pduSourceId: null,
+            modalDeviceId: null,
+            modalTab: 'physical',
+            webSubTab: 'dashboard',
+            browserUrl: '',
+            sim: { events: [], stepIndex: -1, playing: false, timer: null },
+            cliState: {}
+        };
+        let idCounter = 1;
+        function nextId(p) { return `${p}_${idCounter++}`; }
+
+        // ==========================================
+        // 3. INIT & DOCK RENDERING
+        // ==========================================
+        window.onload = function() {
+            switchDockTab('dahua_sw');
+            loadPreset('cctv_forti');
+            setupGlobalEvents();
+        };
+
+        function setupGlobalEvents() {
+            document.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+                const k = e.key.toLowerCase();
+                if (e.key === 'Escape') { cancelPendingActions(); closeDeviceModal(); }
+                else if (k === 'v') setTool('select');
+                else if (k === 'i') setTool('inspect');
+                else if (k === 'x') setTool('delete');
+                else if (k === 'n') setTool('note');
+                else if (k === 'p') setTool('pdu');
+            });
+
+            document.getElementById('workspaceContainer').addEventListener('click', (e) => {
+                if (e.target.id === 'workspaceContainer' || e.target.id === 'canvasInner' || e.target.id === 'svgLayer') {
+                    if (state.tool === 'note') {
+                        const rect = document.getElementById('canvasInner').getBoundingClientRect();
+                        const x = (e.clientX - rect.left) / state.zoom;
+                        const y = (e.clientY - rect.top) / state.zoom;
+                        state.notes.push({ id: nextId('note'), x: Math.round(x), y: Math.round(y), text: 'Ghi chú mới (Click để sửa)' });
+                        setTool('select');
+                        renderWorkspace();
+                        return;
+                    }
+                    state.selectedDeviceId = null;
+                    closePortPopover();
+                    renderWorkspace();
+                }
+            });
+        }
+
+        function switchDockTab(tab) {
+            state.dockTab = tab;
+            state.dockFilter = 'ALL';
+            document.querySelectorAll('.dock-tab').forEach(b => {
+                b.className = 'dock-tab px-2.5 py-1.5 text-xs font-semibold rounded-t-md text-slate-400 hover:text-slate-200 shrink-0 transition';
+            });
+            const active = document.getElementById(`tab-${tab}`);
+            if (active) active.className = `dock-tab px-2.5 py-1.5 text-xs font-semibold rounded-t-md bg-slate-800 ${tab === 'cables' ? 'text-amber-400' : 'text-sky-400'} border-t border-x border-slate-700 shrink-0`;
+            renderDockFilters();
+            renderDockItems();
+        }
+
+        function renderDockFilters() {
+            const bar = document.getElementById('dockFilterBar');
+            bar.innerHTML = '';
+            if (state.dockTab === 'cables') {
+                bar.innerHTML = `<span class="text-[11px] text-amber-300">Chọn loại cáp rồi click thiết bị nguồn ➔ thiết bị đích trên sơ đồ.</span>`;
+                return;
+            }
+            const items = CATALOG[state.dockTab] || [];
+            const seriesList = ['ALL', ...new Set(items.map(i => i.series))];
+            seriesList.forEach(s => {
+                const btn = document.createElement('button');
+                const active = state.dockFilter === s;
+                btn.className = `px-2.5 py-0.5 rounded-full text-[11px] font-medium shrink-0 transition ${active ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+                btn.textContent = s === 'ALL' ? `Tất cả (${items.length})` : s;
+                btn.onclick = () => { state.dockFilter = s; renderDockFilters(); renderDockItems(); };
+                bar.appendChild(btn);
+            });
+        }
+
+        function renderDockItems() {
+            const container = document.getElementById('dockItems');
+            container.innerHTML = '';
+            const query = (document.getElementById('dockSearch')?.value || '').trim().toLowerCase();
+
+            if (state.dockTab === 'cables') {
+                CABLES.forEach(c => {
+                    const isSel = state.tool === 'connect' && state.selectedCable === c.id;
+                    const btn = document.createElement('button');
+                    btn.className = `flex flex-col items-center justify-center p-2 rounded-lg border min-w-[115px] h-24 transition shrink-0 ${isSel ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-slate-900 border-slate-700 hover:border-slate-500 text-slate-200'}`;
+                    btn.onclick = () => { state.selectedCable = c.id; setTool('connect'); renderDockItems(); };
+                    btn.innerHTML = `
+                        <div class="h-9 flex items-center justify-center">
+                            ${c.icon ? `<span class="text-2xl">${c.icon}</span>` : `<svg width="52" height="16"><line x1="2" y1="8" x2="50" y2="8" stroke="${c.color==='#1e293b'?'#cbd5e1':c.color}" stroke-width="3" stroke-dasharray="${c.dash||''}"/></svg>`}
+                        </div>
+                        <span class="text-[11px] font-semibold mt-1">${c.name}</span>
+                        <span class="text-[9px] text-slate-400 text-center leading-tight mt-0.5">${c.desc}</span>
+                    `;
+                    container.appendChild(btn);
+                });
+                return;
+            }
+
+            const items = (CATALOG[state.dockTab] || []).filter(item => {
+                const matchSeries = state.dockFilter === 'ALL' || item.series === state.dockFilter;
+                const matchQuery = !query || item.model.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query) || item.vendor.toLowerCase().includes(query);
+                return matchSeries && matchQuery;
+            });
+
+            if (items.length === 0) {
+                container.innerHTML = `<div class="text-xs text-slate-400 italic px-4">Không tìm thấy thiết bị phù hợp với "${query}".</div>`;
+                return;
+            }
+
+            items.forEach(item => {
+                const origIdx = CATALOG[state.dockTab].indexOf(item);
+                const card = document.createElement('div');
+                card.draggable = true;
+                card.className = 'flex flex-col items-center justify-center p-2 rounded-lg bg-slate-900 border border-slate-700 hover:border-sky-400 hover:bg-slate-950 cursor-grab active:cursor-grabbing min-w-[125px] max-w-[135px] h-24 transition shrink-0 text-slate-200';
+                card.ondragstart = (e) => e.dataTransfer.setData('application/json', JSON.stringify({ cat: state.dockTab, idx: origIdx }));
+                card.onclick = () => addDeviceFromCatalog(state.dockTab, origIdx, 200 + Math.random()*300, 120 + Math.random()*200);
+                card.innerHTML = `
+                    <div class="h-10 flex items-center justify-center pointer-events-none">${getDeviceSVG(item.type, item.vendor)}</div>
+                    <span class="text-[10px] font-bold text-center leading-tight mt-1 text-sky-300 truncate w-full" title="${item.model}">${item.model}</span>
+                    <span class="text-[9px] text-slate-400 text-center leading-tight truncate w-full" title="${item.desc}">${item.desc}</span>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // 4. TOOLS & MODE
+        // ==========================================
+        function setTool(tool) {
+            state.tool = tool;
+            cancelPendingActions();
+            document.querySelectorAll('.tool-btn').forEach(b => {
+                b.classList.remove('bg-sky-600', 'text-white');
+                b.classList.add('bg-slate-700', 'text-slate-200');
+            });
+            const btn = document.getElementById(`tool-${tool}`);
+            if (btn) { btn.classList.remove('bg-slate-700', 'text-slate-200'); btn.classList.add('bg-sky-600', 'text-white'); }
+            const hint = document.getElementById('actionHint');
+            if (tool === 'connect') hint.innerHTML = `<span>🔌 Đang nối cáp <b>${CABLES.find(c=>c.id===state.selectedCable).name}</b>: Click thiết bị nguồn ➔ thiết bị đích.</span>`;
+            else if (tool === 'pdu') hint.innerHTML = `<span>✉️ <b>Simple PDU (Ping)</b>: Click thiết bị nguồn ➔ thiết bị đích để kiểm tra kết nối.</span>`;
+            else if (tool === 'delete') hint.innerHTML = `<span>✖ <b>Chế độ Xóa</b>: Click vào thiết bị, dây cáp hoặc ghi chú để xóa.</span>`;
+            else if (tool === 'note') hint.innerHTML = `<span>📝 <b>Thêm Ghi Chú</b>: Click vào vị trí trống bất kỳ trên sơ đồ.</span>`;
+            else if (tool === 'inspect') hint.innerHTML = `<span>🔍 <b>Inspect</b>: Click vào thiết bị để xem nhanh bảng VLAN, PoE, IP & Routing.</span>`;
+            else hint.innerHTML = `<span>💡 Click thiết bị để mở Physical / Config / Web GUI / CLI / Desktop.</span>`;
+        }
+
+        function cancelPendingActions() {
+            state.connectingFrom = null;
+            state.pduSourceId = null;
+            closePortPopover();
+        }
+
+        function setMode(mode) {
+            state.mode = mode;
+            const rt = document.getElementById('mode-realtime');
+            const sim = document.getElementById('mode-simulation');
+            const panel = document.getElementById('simPanel');
+            if (mode === 'realtime') {
+                rt.className = 'px-2.5 py-1 rounded text-[11px] font-semibold bg-emerald-600 text-white transition flex items-center gap-1';
+                sim.className = 'px-2.5 py-1 rounded text-[11px] font-semibold text-slate-400 hover:text-white transition';
+                panel.classList.add('hidden'); panel.classList.remove('flex');
+                simReset();
+            } else {
+                sim.className = 'px-2.5 py-1 rounded text-[11px] font-semibold bg-amber-500 text-slate-950 transition';
+                rt.className = 'px-2.5 py-1 rounded text-[11px] font-semibold text-slate-400 hover:text-white transition flex items-center gap-1';
+                panel.classList.remove('hidden'); panel.classList.add('flex');
+                showToast('Chế độ Simulation: Hãy dùng Simple PDU (Ping) để xem gói tin chạy từng bước!', 'info');
+            }
+        }
+
+        function adjustZoom(d) { state.zoom = Math.max(0.5, Math.min(1.5, +(state.zoom + d).toFixed(1))); applyZoom(); }
+        function resetZoom() { state.zoom = 1.0; applyZoom(); }
+        function applyZoom() {
+            document.getElementById('canvasInner').style.transform = `scale(${state.zoom})`;
+            document.getElementById('zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
+        }
+
+        // ==========================================
+        // 5. DEVICE & LINK CRUD
+        // ==========================================
+        function handleWorkspaceDrop(e) {
+            e.preventDefault();
+            const raw = e.dataTransfer.getData('application/json');
+            if (!raw) return;
+            const { cat, idx } = JSON.parse(raw);
+            const rect = document.getElementById('canvasInner').getBoundingClientRect();
+            const x = (e.clientX - rect.left) / state.zoom - 44;
+            const y = (e.clientY - rect.top) / state.zoom - 30;
+            addDeviceFromCatalog(cat, idx, Math.max(20, x), Math.max(20, y));
+        }
+
+        function addDeviceFromCatalog(cat, idx, x, y, ov = {}) {
+            const tpl = CATALOG[cat][idx];
+            const count = state.devices.filter(d => d.model === tpl.model).length + 1;
+            const dev = {
+                id: ov.id || nextId('dev'),
+                cat,
+                model: tpl.model,
+                vendor: tpl.vendor,
+                type: tpl.type,
+                managed: !!tpl.managed,
+                isL3: !!tpl.isL3,
+                isFirewall: !!tpl.isFirewall,
+                hasDesktop: !!tpl.hasDesktop,
+                hasMonitor: !!tpl.hasMonitor,
+                poeBudget: tpl.poeBudget || 0,
+                poeDraw: tpl.poeDraw || 0,
+                powerOn: true,
+                name: ov.name || `${tpl.model}-${count}`,
+                x: Math.round(x),
+                y: Math.round(y),
+                ip: ov.ip || '',
+                mask: ov.mask || '255.255.255.0',
+                gateway: ov.gateway || '',
+                dns: ov.dns || '8.8.8.8',
+                vlans: ov.vlans || [{ id: 1, name: 'Default' }, { id: 10, name: 'VLAN_DATA' }, { id: 20, name: 'VLAN_CCTV' }],
+                routes: ov.routes || [{ dst: '0.0.0.0/0', gw: '192.168.1.1', iface: 'WAN' }],
+                natEnabled: ov.natEnabled !== undefined ? ov.natEnabled : true,
+                fwRules: ov.fwRules || (tpl.isFirewall ? [
+                    { id: 1, name: 'Allow-LAN-to-CCTV', src: 'ANY', dst: 'ANY', service: 'ALL', action: 'ALLOW', enabled: true }
+                ] : []),
+                ports: tpl.ports.map(p => ({
+                    name: p.name,
+                    type: p.type,
+                    speed: p.speed || '1G',
+                    poeCapable: !!p.poe,
+                    poeEnabled: !!p.poe,
+                    poeWatchdog: false,
+                    extend250m: false,
+                    status: 'up',
+                    mode: 'access', // access | trunk
+                    vlan: 1,
+                    ip: '',
+                    connectedLinkId: null
+                }))
+            };
+            state.devices.push(dev);
+            renderWorkspace();
+            return dev;
+        }
+
+        function deleteDevice(id) {
+            state.links = state.links.filter(l => {
+                if (l.sourceId === id || l.targetId === id) {
+                    const otherId = l.sourceId === id ? l.targetId : l.sourceId;
+                    const otherPort = l.sourceId === id ? l.targetPort : l.sourcePort;
+                    const other = state.devices.find(d => d.id === otherId);
+                    if (other) { const p = other.ports.find(x => x.name === otherPort); if (p) p.connectedLinkId = null; }
+                    return false;
+                }
+                return true;
+            });
+            state.devices = state.devices.filter(d => d.id !== id);
+            renderWorkspace();
+        }
+
+        function deleteLink(id) {
+            const l = state.links.find(x => x.id === id);
+            if (!l) return;
+            const d1 = state.devices.find(d => d.id === l.sourceId);
+            const d2 = state.devices.find(d => d.id === l.targetId);
+            if (d1) { const p = d1.ports.find(x => x.name === l.sourcePort); if (p) p.connectedLinkId = null; }
+            if (d2) { const p = d2.ports.find(x => x.name === l.targetPort); if (p) p.connectedLinkId = null; }
+            state.links = state.links.filter(x => x.id !== id);
+            renderWorkspace();
+        }
+
+        function createLink(d1Id, p1Name, d2Id, p2Name, cableType) {
+            if (d1Id === d2Id) return;
+            const d1 = state.devices.find(d => d.id === d1Id);
+            const d2 = state.devices.find(d => d.id === d2Id);
+            const p1 = d1?.ports.find(p => p.name === p1Name);
+            const p2 = d2?.ports.find(p => p.name === p2Name);
+            if (!p1 || !p2 || p1.connectedLinkId || p2.connectedLinkId) {
+                showToast('Cổng đã được sử dụng hoặc không hợp lệ!', 'error');
+                return;
+            }
+            const lid = nextId('lnk');
+            p1.connectedLinkId = lid;
+            p2.connectedLinkId = lid;
+            state.links.push({ id: lid, sourceId: d1Id, sourcePort: p1Name, targetId: d2Id, targetPort: p2Name, cableType });
+            renderWorkspace();
+            showToast(`Đã nối ${d1.name} (${p1Name}) ↔ ${d2.name} (${p2Name})`, 'success');
+        }
+
+        function autoConnect(d1Id, d2Id) {
+            const d1 = state.devices.find(d => d.id === d1Id);
+            const d2 = state.devices.find(d => d.id === d2Id);
+            const f1 = d1.ports.find(p => p.type === 'fiber' && !p.connectedLinkId);
+            const f2 = d2.ports.find(p => p.type === 'fiber' && !p.connectedLinkId);
+            if (f1 && f2) { createLink(d1Id, f1.name, d2Id, f2.name, 'fiber'); return; }
+            const c1 = d1.ports.find(p => p.type === 'copper' && !p.connectedLinkId);
+            const c2 = d2.ports.find(p => p.type === 'copper' && !p.connectedLinkId);
+            if (c1 && c2) { createLink(d1Id, c1.name, d2Id, c2.name, d1.type === d2.type ? 'crossover' : 'straight'); return; }
+            showToast('Không còn cổng trống tương thích giữa 2 thiết bị!', 'error');
+        }
+
+        // ==========================================
+        // 6. POE ENGINE & WORKSPACE RENDERING
+        // ==========================================
+        function getPoEUsage(dev) {
+            if (!dev.poeBudget || !dev.powerOn) return { used: 0, budget: dev.poeBudget || 0, powered: [] };
+            let used = 0;
+            const powered = [];
+            dev.ports.forEach(p => {
+                if (p.poeCapable && p.poeEnabled && p.status === 'up' && p.connectedLinkId) {
+                    const link = state.links.find(l => l.id === p.connectedLinkId);
+                    if (!link) return;
+                    const peerId = link.sourceId === dev.id ? link.targetId : link.sourceId;
+                    const peerPortName = link.sourceId === dev.id ? link.targetPort : link.sourcePort;
+                    const peer = state.devices.find(d => d.id === peerId);
+                    const peerPort = peer?.ports.find(x => x.name === peerPortName);
+                    if (peer && peer.poeDraw > 0 && peer.powerOn && peerPort?.status === 'up') {
+                        if (used + peer.poeDraw <= dev.poeBudget) {
+                            used += peer.poeDraw;
+                            powered.push({ id: peer.id, name: peer.name, port: p.name, watts: peer.poeDraw });
+                        }
+                    }
+                }
+            });
+            return { used, budget: dev.poeBudget, powered };
+        }
+
+        function isDevicePowered(dev) {
+            if (!dev.powerOn) return false;
+            if (!dev.poeDraw) return true;
+            for (const p of dev.ports) {
+                if (p.status === 'up' && p.connectedLinkId) {
+                    const link = state.links.find(l => l.id === p.connectedLinkId);
+                    if (!link) continue;
+                    const peerId = link.sourceId === dev.id ? link.targetId : link.sourceId;
+                    const peer = state.devices.find(d => d.id === peerId);
+                    if (peer && peer.poeBudget > 0) {
+                        const usage = getPoEUsage(peer);
+                        if (usage.powered.some(x => x.id === dev.id)) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function renderWorkspace() {
+            document.getElementById('statDevices').textContent = `${state.devices.length} Thiết bị`;
+            document.getElementById('statLinks').textContent = `${state.links.length} Cáp`;
+            renderLinks();
+            renderDevices();
+        }
+
+        function renderLinks() {
+            const group = document.getElementById('linksGroup');
+            group.innerHTML = '';
+            state.links.forEach(link => {
+                const d1 = state.devices.find(d => d.id === link.sourceId);
+                const d2 = state.devices.find(d => d.id === link.targetId);
+                if (!d1 || !d2) return;
+                const p1 = d1.ports.find(p => p.name === link.sourcePort);
+                const p2 = d2.ports.find(p => p.name === link.targetPort);
+                const bothPowered = isDevicePowered(d1) && isDevicePowered(d2);
+                const isUp = bothPowered && p1?.status === 'up' && p2?.status === 'up';
+                const cableMeta = CABLES.find(c => c.id === link.cableType) || CABLES[1];
+
+                const x1 = d1.x + 48, y1 = d1.y + 30;
+                const x2 = d2.x + 48, y2 = d2.y + 30;
+
+                const hit = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                hit.setAttribute('x1', x1); hit.setAttribute('y1', y1); hit.setAttribute('x2', x2); hit.setAttribute('y2', y2);
+                hit.setAttribute('stroke', 'transparent'); hit.setAttribute('stroke-width', '14');
+                hit.classList.add('cursor-pointer');
+                hit.onclick = (e) => { e.stopPropagation(); if (state.tool === 'delete') deleteLink(link.id); };
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', x1); line.setAttribute('y1', y1); line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+                line.setAttribute('stroke', isUp ? cableMeta.color : '#94a3b8');
+                line.setAttribute('stroke-width', link.cableType === 'fiber' ? '3' : '2.2');
+                if (cableMeta.dash) line.setAttribute('stroke-dasharray', cableMeta.dash);
+                line.classList.add('pointer-events-none');
+
+                group.appendChild(line);
+                group.appendChild(hit);
+
+                // Link status triangles (Green = Up, Red = Down, Blue = Console)
+                const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+                const ux = dx / len, uy = dy / len;
+                if (len > 75) {
+                    const color = link.cableType === 'console' ? '#38bdf8' : isUp ? '#22c55e' : '#ef4444';
+                    [[x1 + ux * 38, y1 + uy * 38], [x2 - ux * 38, y2 - uy * 38]].forEach(([cx, cy]) => {
+                        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); dot.setAttribute('r', '4.5');
+                        dot.setAttribute('fill', color); dot.setAttribute('stroke', '#fff'); dot.setAttribute('stroke-width', '1.5');
+                        dot.classList.add('pointer-events-none');
+                        group.appendChild(dot);
+                    });
+                }
+            });
+        }
+
+        function renderDevices() {
+            const layer = document.getElementById('devicesLayer');
+            layer.innerHTML = '';
+
+            // Render Text Notes
+            state.notes.forEach(note => {
+                const el = document.createElement('div');
+                el.style.left = `${note.x}px`; el.style.top = `${note.y}px`;
+                el.className = 'note-node absolute pointer-events-auto bg-amber-50/95 border border-amber-300 text-amber-950 text-xs px-2.5 py-1.5 rounded shadow-sm cursor-move max-w-[220px]';
+                el.textContent = note.text;
+                el.onclick = (e) => {
+                    e.stopPropagation();
+                    if (state.tool === 'delete') { state.notes = state.notes.filter(n => n.id !== note.id); renderWorkspace(); return; }
+                    const txt = prompt('Sửa nội dung ghi chú:', note.text);
+                    if (txt !== null) { note.text = txt; renderWorkspace(); }
+                };
+                layer.appendChild(el);
+            });
+
+            // Render Devices
+            state.devices.forEach(dev => {
+                const powered = isDevicePowered(dev);
+                const el = document.createElement('div');
+                el.style.left = `${dev.x}px`; el.style.top = `${dev.y}px`;
+                el.className = `device-node absolute flex flex-col items-center w-[96px] p-1.5 pointer-events-auto cursor-pointer ${state.selectedDeviceId === dev.id ? 'selected' : ''}`;
+
+                el.innerHTML = `
+                    <div class="relative">
+                        <div class="${powered ? '' : 'opacity-50 grayscale'}">${getDeviceSVG(dev.type, dev.vendor)}</div>
+                        ${dev.poeDraw > 0 ? `<span class="absolute -top-1.5 -right-2 text-[9px] px-1 rounded font-bold shadow ${powered ? 'bg-amber-400 text-slate-950' : 'bg-rose-600 text-white'}">${powered ? '⚡'+dev.poeDraw+'W' : '⚠️NoPoE'}</span>` : ''}
+                    </div>
+                    <span class="text-[11px] font-semibold text-slate-800 bg-white/90 px-1.5 rounded mt-0.5 text-center leading-tight max-w-[120px] truncate shadow-xs border border-slate-200">${dev.name}</span>
+                    ${dev.ip ? `<span class="text-[9px] font-mono-code text-slate-600 bg-white/80 px-1 rounded mt-0.5">${dev.ip}</span>` : ''}
+                `;
+
+                let isDragging = false, sx, sy, ox, oy;
+                el.onmousedown = (e) => {
+                    if (e.button !== 0) return;
+                    e.stopPropagation();
+                    if (state.tool !== 'select') return;
+                    isDragging = false; sx = e.clientX; sy = e.clientY; ox = dev.x; oy = dev.y;
+                    const onMove = (ev) => {
+                        const dx = (ev.clientX - sx) / state.zoom, dy = (ev.clientY - sy) / state.zoom;
+                        if (Math.hypot(dx, dy) > 4) isDragging = true;
+                        if (isDragging) {
+                            dev.x = Math.max(10, Math.round(ox + dx)); dev.y = Math.max(10, Math.round(oy + dy));
+                            el.style.left = `${dev.x}px`; el.style.top = `${dev.y}px`;
+                            renderLinks();
+                        }
+                    };
+                    const onUp = () => {
+                        document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp);
+                        if (!isDragging) handleDeviceClick(dev, e);
+                    };
+                    document.addEventListener('mousemove', onMove); document.addEventListener('mouseup', onUp);
+                };
+                el.onclick = (e) => { e.stopPropagation(); if (state.tool !== 'select') handleDeviceClick(dev, e); };
+                el.onmouseenter = (e) => showTooltip(dev, e);
+                el.onmousemove = (e) => moveTooltip(e);
+                el.onmouseleave = () => hideTooltip();
+                layer.appendChild(el);
+            });
+        }
+
+        function handleDeviceClick(dev, e) {
+            if (state.tool === 'delete') { deleteDevice(dev.id); return; }
+            if (state.tool === 'select' || state.tool === 'inspect') {
+                state.selectedDeviceId = dev.id;
+                renderWorkspace();
+                openDeviceModal(dev.id);
+                return;
+            }
+            if (state.tool === 'pdu') {
+                if (!state.pduSourceId) {
+                    state.pduSourceId = dev.id;
+                    showToast(`Nguồn Ping: ${dev.name}. Click thiết bị đích...`, 'info');
+                } else {
+                    const src = state.pduSourceId; state.pduSourceId = null;
+                    executePingPDU(src, dev.id);
+                }
+                return;
+            }
+            if (state.tool === 'connect') {
+                if (state.selectedCable === 'auto') {
+                    if (!state.connectingFrom) {
+                        state.connectingFrom = { deviceId: dev.id };
+                        showToast(`Đã chọn ${dev.name}. Click thiết bị đích để tự động nối.`, 'info');
+                    } else {
+                        autoConnect(state.connectingFrom.deviceId, dev.id);
+                        state.connectingFrom = null;
+                    }
+                } else {
+                    openPortPopover(dev, e.clientX, e.clientY);
+                }
+            }
+        }
+
+        function openPortPopover(dev, x, y) {
+            const pop = document.getElementById('portPopover');
+            const list = document.getElementById('portPopoverList');
+            document.getElementById('portPopoverTitle').textContent = `${dev.name} - Chọn cổng`;
+            list.innerHTML = '';
+            dev.ports.forEach(p => {
+                const used = !!p.connectedLinkId;
+                const btn = document.createElement('button');
+                btn.disabled = used;
+                btn.className = `w-full text-left px-3 py-1.5 flex items-center justify-between ${used ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'hover:bg-sky-50 text-slate-700'}`;
+                btn.innerHTML = `<span class="font-mono-code font-medium">${p.name}</span><span class="text-[10px] px-1.5 py-0.5 rounded ${used?'bg-slate-200':p.type==='fiber'?'bg-orange-100 text-orange-700':'bg-emerald-100 text-emerald-700'}">${used?'Đã dùng':p.speed}</span>`;
+                btn.onclick = () => {
+                    closePortPopover();
+                    if (!state.connectingFrom) {
+                        state.connectingFrom = { deviceId: dev.id, portName: p.name };
+                        showToast(`Đã chọn ${dev.name} (${p.name}). Chọn thiết bị đích.`, 'info');
+                    } else {
+                        createLink(state.connectingFrom.deviceId, state.connectingFrom.portName, dev.id, p.name, state.selectedCable);
+                        state.connectingFrom = null;
+                    }
+                };
+                list.appendChild(btn);
+            });
+            pop.style.left = `${Math.min(window.innerWidth - 270, x + 10)}px`;
+            pop.style.top = `${Math.min(window.innerHeight - 280, y + 10)}px`;
+            pop.classList.remove('hidden');
+        }
+        function closePortPopover() { document.getElementById('portPopover').classList.add('hidden'); }
+
+        function showTooltip(dev, e) {
+            const tt = document.getElementById('deviceTooltip');
+            const active = dev.ports.filter(p => p.connectedLinkId && p.status === 'up').length;
+            const poe = getPoEUsage(dev);
+            tt.innerHTML = `
+                <div class="font-bold text-sky-400">${dev.name} <span class="text-[10px] text-slate-400 font-normal">(${dev.vendor})</span></div>
+                <div class="text-[11px] text-slate-300">Model: <span class="font-mono-code">${dev.model}</span></div>
+                <div class="text-[11px] text-slate-300">IP: <span class="font-mono-code text-emerald-400">${dev.ip || 'Chưa cấu hình'}</span></div>
+                <div class="text-[11px] text-slate-300">Cổng Up: ${active} / ${dev.ports.length}</div>
+                ${poe.budget > 0 ? `<div class="text-[11px] text-amber-300 mt-1 border-t border-slate-700 pt-1">⚡ PoE Load: ${poe.used}W / ${poe.budget}W</div>` : ''}
+            `;
+            tt.classList.remove('hidden');
+            moveTooltip(e);
+        }
+        function moveTooltip(e) {
+            const tt = document.getElementById('deviceTooltip');
+            tt.style.left = `${e.clientX + 14}px`; tt.style.top = `${e.clientY + 14}px`;
+        }
+        function hideTooltip() { document.getElementById('deviceTooltip').classList.add('hidden'); }
+
+        // ==========================================
+        // 7. L2/L3 + VLAN + FIREWALL SIMULATION ENGINE
+        // ==========================================
+        function ipToInt(ip) {
+            if (!ip) return 0;
+            const p = ip.split('.').map(Number);
+            if (p.length !== 4 || p.some(isNaN)) return 0;
+            return ((p[0] << 24) >>> 0) + (p[1] << 16) + (p[2] << 8) + p[3];
+        }
+        function sameSubnet(ip1, ip2, mask = '255.255.255.0') {
+            if (!ip1 || !ip2) return false;
+            const m = ipToInt(mask);
+            return (ipToInt(ip1) & m) === (ipToInt(ip2) & m);
+        }
+
+        function checkFirewallAllow(fwDev) {
+            if (!fwDev.isFirewall || !fwDev.fwRules || fwDev.fwRules.length === 0) return true;
+            // Evaluate first enabled rule
+            const activeRules = fwDev.fwRules.filter(r => r.enabled);
+            if (activeRules.length === 0) return false; // Implicit Deny
+            return activeRules.some(r => r.action === 'ALLOW');
+        }
+
+        function findNetworkPath(srcId, dstId) {
+            const src = state.devices.find(d => d.id === srcId);
+            const dst = state.devices.find(d => d.id === dstId);
+            if (!src || !dst) return { ok: false, reason: 'Thiết bị không tồn tại', path: [] };
+            if (!isDevicePowered(src)) return { ok: false, reason: `${src.name} mất nguồn / không có PoE`, path: [] };
+            if (!isDevicePowered(dst)) return { ok: false, reason: `${dst.name} mất nguồn / không có PoE`, path: [] };
+            if (!src.ip || !dst.ip) return { ok: false, reason: 'Chưa cấu hình IP cho thiết bị nguồn hoặc đích', path: [] };
+
+            const needL3 = !sameSubnet(src.ip, dst.ip, src.mask);
+            const queue = [[srcId, [srcId], false]];
+            const visited = new Set([srcId]);
+
+            while (queue.length > 0) {
+                const [currId, path, passedL3] = queue.shift();
+                const currDev = state.devices.find(d => d.id === currId);
+
+                // Firewall Policy Check when traversing a Firewall
+                if (currDev.isFirewall && currId !== srcId && currId !== dstId) {
+                    if (!checkFirewallAllow(currDev)) {
+                        return { ok: false, reason: `Bị chặn bởi Firewall Policy trên ${currDev.name}`, path, droppedAt: currId };
+                    }
+                }
+
+                if (currId === dstId) {
+                    if (needL3 && !passedL3) {
+                        return { ok: false, reason: 'Khác Subnet nhưng không đi qua Router/L3 Switch', path };
+                    }
+                    return { ok: true, reason: 'Successful', path };
+                }
+
+                for (const port of currDev.ports) {
+                    if (port.status !== 'up' || !port.connectedLinkId) continue;
+                    const link = state.links.find(l => l.id === port.connectedLinkId);
+                    if (!link || link.cableType === 'console') continue;
+                    const nextId = link.sourceId === currId ? link.targetId : link.sourceId;
+                    const nextPortName = link.sourceId === currId ? link.targetPort : link.sourcePort;
+                    const nextDev = state.devices.find(d => d.id === nextId);
+                    const nextPort = nextDev?.ports.find(p => p.name === nextPortName);
+
+                    if (!nextDev || !nextPort || nextPort.status !== 'up' || !isDevicePowered(nextDev)) continue;
+
+                    // VLAN check: if both are access ports on different VLANs and neither is L3
+                    if (port.mode === 'access' && nextPort.mode === 'access' && port.vlan !== nextPort.vlan && !currDev.isL3 && !nextDev.isL3) continue;
+
+                    if (!visited.has(nextId)) {
+                        visited.add(nextId);
+                        queue.push([nextId, [...path, nextId], passedL3 || nextDev.isL3]);
+                    }
+                }
+            }
+            return { ok: false, reason: 'Destination Host Unreachable (Đứt cáp / Sai VLAN / Port Down)', path: [srcId] };
+        }
+
+        function executePingPDU(srcId, dstId, proto = 'ICMP') {
+            const src = state.devices.find(d => d.id === srcId);
+            const dst = state.devices.find(d => d.id === dstId);
+            const res = findNetworkPath(srcId, dstId);
+
+            const pdu = {
+                id: nextId('pdu'), srcName: src.name, dstName: dst.name, type: proto,
+                status: state.mode === 'simulation' ? 'In Progress' : (res.ok ? 'Successful' : 'Failed'),
+                reason: res.reason
+            };
+            state.pdus.unshift(pdu);
+            renderPDUTable();
+
+            if (state.mode === 'realtime') {
+                showToast(`${proto} ${src.name} ➔ ${dst.name}: ${res.ok ? 'Successful (1ms)' : 'Failed — ' + res.reason}`, res.ok ? 'success' : 'error');
+            } else {
+                simReset();
+                const events = [];
+                let t = 0;
+                const fullPath = res.ok ? [...res.path, ...res.path.slice(0, -1).reverse()] : res.path;
+                for (let i = 0; i < fullPath.length - 1; i++) {
+                    const f = state.devices.find(d => d.id === fullPath[i]);
+                    const to = state.devices.find(d => d.id === fullPath[i + 1]);
+                    const isReply = res.ok && i >= res.path.length - 1;
+                    const isDrop = !res.ok && res.droppedAt === to.id;
+                    t += 0.002;
+                    events.push({
+                        time: t.toFixed(3), fromId: f.id, toId: to.id, fromName: f.name, toName: to.name,
+                        type: proto, dropped: isDrop,
+                        info: isDrop ? `BLOCKED: ${res.reason}` : isReply ? `${proto} Reply từ ${dst.ip} về ${src.ip}` : `${proto} Request từ ${src.ip} đến ${dst.ip}`,
+                        color: isDrop ? '#ef4444' : isReply ? '#10b981' : '#f59e0b',
+                        pduId: pdu.id, finalStatus: res.ok ? 'Successful' : 'Failed'
+                    });
+                }
+                if (events.length === 0) {
+                    pdu.status = 'Failed'; renderPDUTable();
+                    showToast(`Không thể gửi gói tin: ${res.reason}`, 'error');
+                    return;
+                }
+                state.sim.events = events;
+                renderSimTable();
+                simTogglePlay();
+            }
+        }
+
+        function renderPDUTable() {
+            const tbody = document.getElementById('pduTableBody');
+            if (state.pdus.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-slate-500 italic">Chưa có gói tin Ping/HTTP nào.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = state.pdus.map(p => `
+                <tr class="hover:bg-slate-800/60" title="${p.reason}">
+                    <td class="px-2 py-1.5 font-semibold ${p.status==='Successful'?'text-emerald-400':p.status==='Failed'?'text-rose-400':'text-amber-400'}">${p.status}</td>
+                    <td class="px-2 py-1.5 truncate max-w-[80px]">${p.srcName}</td>
+                    <td class="px-2 py-1.5 truncate max-w-[80px]">${p.dstName}</td>
+                    <td class="px-2 py-1.5 font-mono-code text-sky-400">${p.type}</td>
+                </tr>
+            `).join('');
+        }
+        function clearPDUs() { state.pdus = []; renderPDUTable(); }
+
+        function renderSimTable() {
+            const tbody = document.getElementById('simEventTable');
+            if (state.sim.events.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400 italic">Dùng Simple PDU (Ping) để tạo gói tin mô phỏng.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = state.sim.events.map((ev, idx) => `
+                <tr class="${idx===state.sim.stepIndex?'bg-amber-100 font-semibold':'hover:bg-slate-50'}">
+                    <td class="p-1.5 font-mono-code">${ev.time}s</td>
+                    <td class="p-1.5 truncate max-w-[68px]">${ev.fromName}</td>
+                    <td class="p-1.5 truncate max-w-[68px]">${ev.toName}</td>
+                    <td class="p-1.5"><span class="px-1.5 py-0.5 rounded text-[10px] text-white" style="background:${ev.color}">${ev.dropped?'DROP':ev.type}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function simStepForward() {
+            if (state.sim.events.length === 0) return;
+            if (state.sim.stepIndex >= state.sim.events.length - 1) { simPause(); return; }
+            state.sim.stepIndex++;
+            const ev = state.sim.events[state.sim.stepIndex];
+            renderSimTable();
+            document.getElementById('simEventInfoText').textContent = `${ev.info} (${ev.fromName} ➔ ${ev.toName})`;
+            animatePacketHop(ev.fromId, ev.toId, ev.color, ev.dropped);
+            if (state.sim.stepIndex === state.sim.events.length - 1) {
+                const pdu = state.pdus.find(p => p.id === ev.pduId);
+                if (pdu) { pdu.status = ev.finalStatus; renderPDUTable(); }
+                simPause();
+            }
+        }
+        function simTogglePlay() {
+            if (state.sim.playing) simPause();
+            else {
+                if (state.sim.events.length === 0) return;
+                if (state.sim.stepIndex >= state.sim.events.length - 1) state.sim.stepIndex = -1;
+                state.sim.playing = true;
+                document.getElementById('btnSimPlay').textContent = '⏸️ Pause';
+                simStepForward();
+                state.sim.timer = setInterval(simStepForward, 950);
+            }
+        }
+        function simPause() { state.sim.playing = false; clearInterval(state.sim.timer); document.getElementById('btnSimPlay').textContent = '▶️ Auto Play'; }
+        function simReset() {
+            simPause(); state.sim.events = []; state.sim.stepIndex = -1;
+            document.getElementById('packetLayer').innerHTML = '';
+            document.getElementById('simEventInfoText').textContent = 'Chưa có sự kiện nào.';
+            renderSimTable();
+        }
+
+        function animatePacketHop(fromId, toId, color, dropped) {
+            const d1 = state.devices.find(d => d.id === fromId), d2 = state.devices.find(d => d.id === toId);
+            if (!d1 || !d2) return;
+            const layer = document.getElementById('packetLayer');
+            layer.innerHTML = '';
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.classList.add('packet-anim');
+            g.innerHTML = `<rect x="-12" y="-9" width="24" height="18" rx="3" fill="${color}" stroke="#fff" stroke-width="1.5"/><path d="M-11 -7 L0 2 L11 -7" fill="none" stroke="#fff" stroke-width="1.5"/>`;
+            layer.appendChild(g);
+
+            const x1 = d1.x + 48, y1 = d1.y + 30, x2 = d2.x + 48, y2 = d2.y + 30;
+            const start = performance.now(), dur = 750;
+            function frame(now) {
+                const p = Math.min(1, (now - start) / dur);
+                g.setAttribute('transform', `translate(${x1 + (x2 - x1)*p}, ${y1 + (y2 - y1)*p})`);
+                if (p < 1) requestAnimationFrame(frame);
+                else if (dropped) {
+                    g.innerHTML += `<path d="M-10 -10 L10 10 M10 -10 L-10 10" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>`;
+                }
+            }
+            requestAnimationFrame(frame);
+        }
+
+        // ==========================================
+        // 8. DEVICE INSPECTOR MODAL (PHYSICAL, CONFIG, WEB GUI, CLI, DESKTOP)
+        // ==========================================
+        function openDeviceModal(deviceId) {
+            state.modalDeviceId = deviceId;
+            state.webSubTab = 'dashboard';
+            const dev = state.devices.find(d => d.id === deviceId);
+            if (!dev) return;
+
+            document.getElementById('modalDeviceIcon').innerHTML = getDeviceSVG(dev.type, dev.vendor);
+            document.getElementById('modalTitle').textContent = dev.name;
+            document.getElementById('modalSubtitle').textContent = `${dev.vendor} • ${dev.model} ${dev.ip ? '• ' + dev.ip : ''}`;
+
+            document.getElementById('mtab-webgui').classList.toggle('hidden', !dev.managed);
+            document.getElementById('mtab-cli').classList.toggle('hidden', !dev.managed);
+            document.getElementById('mtab-desktop').classList.toggle('hidden', !dev.hasDesktop);
+
+            document.getElementById('deviceModal').classList.remove('hidden');
+            document.getElementById('deviceModal').classList.add('flex');
+            switchModalTab(dev.hasDesktop ? 'desktop' : 'physical');
+        }
+
+        function closeDeviceModal() {
+            document.getElementById('deviceModal').classList.add('hidden');
+            document.getElementById('deviceModal').classList.remove('flex');
+            state.modalDeviceId = null;
+        }
+
+        function switchModalTab(tab) {
+            state.modalTab = tab;
+            document.querySelectorAll('.modal-tab').forEach(b => {
+                const hid = b.classList.contains('hidden') ? ' hidden' : '';
+                b.className = 'modal-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg text-slate-600 hover:text-slate-900 shrink-0' + hid;
+            });
+            const active = document.getElementById(`mtab-${tab}`);
+            if (active) active.className = 'modal-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg bg-white text-sky-700 border-t border-x border-slate-200 shrink-0';
+            renderModalContent();
+        }
+
+        function renderModalContent() {
+            const dev = state.devices.find(d => d.id === state.modalDeviceId);
+            if (!dev) return;
+            const body = document.getElementById('modalContent');
+
+            if (state.modalTab === 'physical') renderPhysicalTab(dev, body);
+            else if (state.modalTab === 'config') renderConfigTab(dev, body);
+            else if (state.modalTab === 'webgui') renderWebGuiTab(dev, body);
+            else if (state.modalTab === 'cli') renderCliTab(dev, body);
+            else if (state.modalTab === 'desktop') renderDesktopTab(dev, body);
+        }
+
+        // --- TAB 1: PHYSICAL ---
+        function renderPhysicalTab(dev, body) {
+            const poe = getPoEUsage(dev);
+            const pct = poe.budget ? Math.min(100, Math.round((poe.used / poe.budget) * 100)) : 0;
+            body.innerHTML = `
+                <div class="p-4 space-y-4">
+                    <!-- Realistic Front Panel -->
+                    <div class="bg-slate-900 rounded-xl p-4 border-2 border-slate-700 shadow-inner text-white">
+                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-700">
+                            <div>
+                                <span class="text-xs font-bold tracking-wider uppercase ${dev.vendor==='Dahua'?'text-red-400':dev.vendor==='Amer Networks'?'text-emerald-400':'text-sky-400'}">${dev.vendor}</span>
+                                <span class="text-xs font-mono-code text-slate-300 ml-2">${dev.model}</span>
+                            </div>
+                            <button onclick="toggleDevicePower('${dev.id}')" class="px-2.5 py-1 rounded text-[11px] font-bold ${dev.powerOn?'bg-emerald-600 text-white':'bg-rose-600 text-white'}">
+                                ⏻ ${dev.powerOn ? 'POWER ON' : 'POWER OFF'}
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 bg-slate-950 p-3 rounded-lg border border-slate-800">
+                            ${dev.ports.map((p, idx) => {
+                                const link = state.links.find(l => l.id === p.connectedLinkId);
+                                const led = !dev.powerOn ? 'bg-slate-700' : !link ? 'bg-slate-600' : p.status === 'up' ? 'bg-emerald-400 shadow-[0_0_6px_#34d399]' : 'bg-rose-500';
+                                return `
+                                <div onclick="togglePortStatus('${dev.id}', ${idx})" class="cursor-pointer flex flex-col items-center p-1.5 rounded border ${p.type==='fiber'?'border-orange-500/50 bg-orange-950/30':'border-slate-700 bg-slate-900'} hover:border-sky-400 min-w-[54px]" title="Click để Bật/Tắt cổng ${p.name}">
+                                    <span class="w-2 h-2 rounded-full mb-1 ${led}"></span>
+                                    <div class="w-6 h-4 rounded-xs ${p.type==='fiber'?'bg-orange-900 border border-orange-400':'bg-slate-800 border border-slate-500'}"></div>
+                                    <span class="text-[9px] font-mono-code text-slate-300 mt-1 truncate max-w-[52px]">${p.name}</span>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    ${poe.budget > 0 ? `
+                    <div class="p-3.5 bg-amber-50 border border-amber-200 rounded-lg">
+                        <div class="flex justify-between text-xs font-bold text-amber-900 mb-1.5">
+                            <span>⚡ PoE Power Budget</span>
+                            <span class="font-mono-code">${poe.used}W / ${poe.budget}W (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-3 bg-amber-200 rounded-full overflow-hidden">
+                            <div class="h-full ${pct>85?'bg-rose-500':'bg-amber-500'} transition-all" style="width:${pct}%"></div>
+                        </div>
+                        <div class="mt-2 text-[11px] text-amber-800">
+                            ${poe.powered.length ? 'Đang cấp nguồn: ' + poe.powered.map(x=>`<b>${x.name}</b> (${x.port}: ${x.watts}W)`).join(', ') : 'Chưa có thiết bị PoE nào kết nối.'}
+                        </div>
+                    </div>` : ''}
+                </div>
+            `;
+        }
+
+        function toggleDevicePower(id) {
+            const dev = state.devices.find(d => d.id === id);
+            dev.powerOn = !dev.powerOn;
+            renderWorkspace();
+            renderModalContent();
+        }
+
+        // --- TAB 2: CONFIG (QUICK) ---
+        function renderConfigTab(dev, body) {
+            body.innerHTML = `
+                <div class="p-4 space-y-4 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3.5 bg-slate-50 rounded-lg border border-slate-200">
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Hostname</label>
+                            <input id="cfg-name" type="text" value="${dev.name}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-mono-code">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Management IP</label>
+                            <input id="cfg-ip" type="text" value="${dev.ip}" placeholder="192.168.10.x" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-mono-code">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Subnet Mask</label>
+                            <input id="cfg-mask" type="text" value="${dev.mask}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-mono-code">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Default Gateway</label>
+                            <input id="cfg-gw" type="text" value="${dev.gateway}" placeholder="192.168.10.1" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-mono-code">
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+                            <button onclick="saveDeviceConfig()" class="px-4 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded shadow-sm">💾 Lưu cấu hình</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-bold text-slate-700 uppercase mb-2">Cấu hình Port / VLAN / PoE</h3>
+                        <div class="max-h-72 overflow-y-auto light-scroll border border-slate-200 rounded-lg">
+                            <table class="w-full text-left">
+                                <thead class="bg-slate-100 text-slate-600 sticky top-0">
+                                    <tr>
+                                        <th class="p-2">Port</th>
+                                        <th class="p-2">Status</th>
+                                        <th class="p-2">Mode</th>
+                                        <th class="p-2">VLAN</th>
+                                        <th class="p-2">PoE</th>
+                                        ${dev.vendor === 'Dahua' ? '<th class="p-2">250m Extend / Watchdog</th>' : ''}
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    ${dev.ports.map((p, idx) => `
+                                    <tr>
+                                        <td class="p-2 font-mono-code font-semibold">${p.name}</td>
+                                        <td class="p-2"><button onclick="togglePortStatus('${dev.id}',${idx})" class="px-2 py-0.5 rounded font-bold text-[10px] ${p.status==='up'?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${p.status.toUpperCase()}</button></td>
+                                        <td class="p-2">
+                                            <select onchange="updatePortField('${dev.id}',${idx},'mode',this.value)" class="border border-slate-300 rounded px-1 py-0.5 text-[11px]">
+                                                <option value="access" ${p.mode==='access'?'selected':''}>Access</option>
+                                                <option value="trunk" ${p.mode==='trunk'?'selected':''}>Trunk</option>
+                                            </select>
+                                        </td>
+                                        <td class="p-2"><input type="number" min="1" max="4094" value="${p.vlan}" onchange="updatePortField('${dev.id}',${idx},'vlan',parseInt(this.value)||1)" class="w-16 px-1.5 py-0.5 border border-slate-300 rounded font-mono-code"></td>
+                                        <td class="p-2">${p.poeCapable ? `<button onclick="togglePortPoE('${dev.id}',${idx})" class="px-2 py-0.5 rounded font-bold text-[10px] ${p.poeEnabled?'bg-amber-100 text-amber-800':'bg-slate-200 text-slate-600'}">${p.poeEnabled?'ON':'OFF'}</button>` : '—'}</td>
+                                        ${dev.vendor === 'Dahua' ? `<td class="p-2">${p.poeCapable ? `<label class="mr-2"><input type="checkbox" ${p.extend250m?'checked':''} onchange="updatePortField('${dev.id}',${idx},'extend250m',this.checked)"> 250m</label><label><input type="checkbox" ${p.poeWatchdog?'checked':''} onchange="updatePortField('${dev.id}',${idx},'poeWatchdog',this.checked)"> Watchdog</label>` : '—'}</td>` : ''}
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function saveDeviceConfig() {
+            const dev = state.devices.find(d => d.id === state.modalDeviceId);
+            if (!dev) return;
+            dev.name = document.getElementById('cfg-name').value.trim() || dev.name;
+            dev.ip = document.getElementById('cfg-ip').value.trim();
+            dev.mask = document.getElementById('cfg-mask').value.trim() || '255.255.255.0';
+            dev.gateway = document.getElementById('cfg-gw').value.trim();
+            document.getElementById('modalTitle').textContent = dev.name;
+            document.getElementById('modalSubtitle').textContent = `${dev.vendor} • ${dev.model} ${dev.ip ? '• ' + dev.ip : ''}`;
+            renderWorkspace();
+            showToast('Đã lưu cấu hình!', 'success');
+        }
+        function togglePortStatus(devId, idx) {
+            const d = state.devices.find(x => x.id === devId);
+            d.ports[idx].status = d.ports[idx].status === 'up' ? 'down' : 'up';
+            renderWorkspace(); renderModalContent();
+        }
+        function togglePortPoE(devId, idx) {
+            const d = state.devices.find(x => x.id === devId);
+            d.ports[idx].poeEnabled = !d.ports[idx].poeEnabled;
+            renderWorkspace(); renderModalContent();
+        }
+        function updatePortField(devId, idx, field, val) {
+            const d = state.devices.find(x => x.id === devId);
+            d.ports[idx][field] = val;
+            renderWorkspace();
+        }
+
+        // --- TAB 3: AUTHENTIC VENDOR WEB GUI ---
+        function renderWebGuiTab(dev, body, embeddedInBrowser = false) {
+            const poe = getPoEUsage(dev);
+
+            // 1. DAHUA NVR / DSS WEB UI (Live Multi-Channel Camera Grid)
+            if (dev.hasMonitor) {
+                const cams = state.devices.filter(d => d.type === 'camera' || d.type === 'access');
+                body.innerHTML = `
+                    <div class="h-full flex flex-col bg-slate-900 text-slate-100">
+                        <div class="bg-red-700 px-4 py-2 flex items-center justify-between text-xs font-bold">
+                            <span>📹 DAHUA ${dev.model} — Web Service 3.0 (Live View)</span>
+                            <span>IP: ${dev.ip || 'Unassigned'}</span>
+                        </div>
+                        <div class="flex-1 p-4 overflow-y-auto">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                ${cams.length === 0 ? '<div class="col-span-2 text-center text-slate-400 py-10 text-xs">Chưa có Camera Dahua nào trong sơ đồ.</div>' : cams.map(cam => {
+                                    const res = findNetworkPath(dev.id, cam.id);
+                                    return `
+                                    <div class="bg-slate-950 rounded-lg border ${res.ok?'border-emerald-500/60':'border-rose-500/60'} overflow-hidden">
+                                        <div class="h-32 relative flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800">
+                                            ${res.ok ? `
+                                                <div class="text-center">
+                                                    <div class="text-emerald-400 font-mono-code text-xs font-bold animate-pulse">● REC | 4MP H.265 25fps</div>
+                                                    <div class="text-[11px] text-slate-300 mt-1">${cam.name} (${cam.model})</div>
+                                                    <div class="text-[10px] text-slate-400 font-mono-code">${cam.ip}</div>
+                                                </div>
+                                            ` : `
+                                                <div class="text-center px-3">
+                                                    <div class="text-rose-400 font-bold text-xs">⚠️ NO VIDEO SIGNAL</div>
+                                                    <div class="text-[10px] text-slate-400 mt-1">${res.reason}</div>
+                                                </div>
+                                            `}
+                                            <span class="absolute top-2 right-2 text-[10px] px-1.5 py-0.5 rounded font-bold ${res.ok?'bg-emerald-600':'bg-rose-600'}">${res.ok?'ONLINE':'OFFLINE'}</span>
+                                        </div>
+                                        <div class="px-3 py-1.5 bg-slate-900 text-[11px] flex justify-between border-t border-slate-800">
+                                            <span class="font-semibold">${cam.name}</span>
+                                            <span class="font-mono-code text-slate-400">${cam.ip || 'No IP'}</span>
+                                        </div>
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 2. FORTINET FORTIOS & SOPHOS SFOS FIREWALL WEB UI
+            if (dev.isFirewall) {
+                const isForti = dev.vendor === 'Fortinet';
+                const themeBg = isForti ? 'bg-emerald-800' : 'bg-blue-950';
+                body.innerHTML = `
+                    <div class="h-full flex bg-slate-50 text-xs">
+                        <div class="w-44 ${themeBg} text-white flex flex-col shrink-0">
+                            <div class="p-3 font-bold text-sm border-b border-white/15">${isForti ? '🛡️ FortiOS 7.4' : '🛡️ Sophos SFOS 20'}</div>
+                            <div class="p-2 text-[11px] text-white/80 font-mono-code border-b border-white/10">${dev.model}</div>
+                            <div class="p-2 space-y-1">
+                                <div class="px-2 py-1.5 rounded bg-white/15 font-semibold">Firewall Policy / Rules</div>
+                                <div class="px-2 py-1.5 text-white/70">Network Interfaces (${dev.ports.length})</div>
+                                <div class="px-2 py-1.5 text-white/70">Static Routes (${dev.routes.length})</div>
+                            </div>
+                        </div>
+                        <div class="flex-1 p-4 overflow-y-auto light-scroll space-y-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h3 class="font-bold text-sm text-slate-800">${isForti ? 'Policy & Objects ➔ Firewall Policy' : 'Protect ➔ Rules and Policies'}</h3>
+                                    <p class="text-[11px] text-slate-500">Thay đổi hành động ALLOW / DENY bên dưới sẽ <b>trực tiếp chặn hoặc cho phép</b> gói tin đi qua Firewall trong Simulation & Ping!</p>
+                                </div>
+                                <button onclick="addFwRule('${dev.id}', ${embeddedInBrowser})" class="px-3 py-1.5 ${isForti?'bg-emerald-600':'bg-blue-700'} text-white rounded font-semibold">+ Thêm Rule</button>
+                            </div>
+                            <table class="w-full bg-white border border-slate-200 rounded-lg overflow-hidden">
+                                <thead class="bg-slate-100 text-slate-600">
+                                    <tr><th class="p-2">ID</th><th class="p-2">Name</th><th class="p-2">Source</th><th class="p-2">Dest</th><th class="p-2">Action</th><th class="p-2">Status</th></tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    ${dev.fwRules.map((r, i) => `
+                                    <tr>
+                                        <td class="p-2 font-mono-code">${r.id}</td>
+                                        <td class="p-2 font-semibold">${r.name}</td>
+                                        <td class="p-2 font-mono-code">${r.src}</td>
+                                        <td class="p-2 font-mono-code">${r.dst}</td>
+                                        <td class="p-2">
+                                            <button onclick="toggleFwRuleAction('${dev.id}',${i},${embeddedInBrowser})" class="px-2.5 py-0.5 rounded font-bold text-[11px] ${r.action==='ALLOW'?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${r.action}</button>
+                                        </td>
+                                        <td class="p-2">
+                                            <button onclick="toggleFwRuleEnable('${dev.id}',${i},${embeddedInBrowser})" class="px-2 py-0.5 rounded text-[11px] ${r.enabled?'bg-sky-100 text-sky-700':'bg-slate-200 text-slate-500'}">${r.enabled?'Enabled':'Disabled'}</button>
+                                        </td>
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 3. MIKROTIK WEBFIG & DRAYTEK VIGOR WEB UI
+            if (dev.vendor === 'MikroTik' || dev.vendor === 'DrayTek') {
+                const isMT = dev.vendor === 'MikroTik';
+                body.innerHTML = `
+                    <div class="h-full flex bg-slate-50 text-xs">
+                        <div class="w-44 ${isMT?'bg-slate-800':'bg-orange-700'} text-white flex flex-col shrink-0">
+                            <div class="p-3 font-bold text-sm border-b border-white/15">${isMT ? 'MikroTik WebFig v7' : 'DrayTek VigorOS'}</div>
+                            <div class="p-2 text-[11px] text-white/80 font-mono-code border-b border-white/10">${dev.model}</div>
+                            <div class="p-2 space-y-1 text-white/90">
+                                <div class="px-2 py-1.5 rounded bg-white/15 font-semibold">Dashboard & Routing</div>
+                                <div class="px-2 py-1.5 text-white/70">IP Addresses: ${dev.ip || 'None'}</div>
+                                <div class="px-2 py-1.5 text-white/70">NAT Masquerade: ${dev.natEnabled?'ON':'OFF'}</div>
+                            </div>
+                        </div>
+                        <div class="flex-1 p-4 overflow-y-auto light-scroll space-y-4">
+                            <div class="grid grid-cols-3 gap-3">
+                                <div class="p-3 bg-white border rounded-lg"><div class="text-slate-400">Hostname</div><div class="font-bold text-sm">${dev.name}</div></div>
+                                <div class="p-3 bg-white border rounded-lg"><div class="text-slate-400">LAN / Mgmt IP</div><div class="font-bold text-sm font-mono-code text-sky-700">${dev.ip||'Unassigned'}</div></div>
+                                <div class="p-3 bg-white border rounded-lg flex items-center justify-between">
+                                    <div><div class="text-slate-400">NAT Masquerade</div><div class="font-bold text-sm">${dev.natEnabled?'Active':'Disabled'}</div></div>
+                                    <button onclick="toggleNat('${dev.id}',${embeddedInBrowser})" class="px-2.5 py-1 bg-slate-800 text-white rounded">Đổi</button>
+                                </div>
+                            </div>
+                            <div class="bg-white border rounded-lg p-3">
+                                <h4 class="font-bold text-slate-700 mb-2">Bảng Định Tuyến (IP Routes)</h4>
+                                <table class="w-full text-left border">
+                                    <thead class="bg-slate-100"><tr><th class="p-1.5">Dst-Address</th><th class="p-1.5">Gateway</th><th class="p-1.5">Interface</th></tr></thead>
+                                    <tbody>${dev.routes.map(r=>`<tr class="border-t"><td class="p-1.5 font-mono-code">${r.dst}</td><td class="p-1.5 font-mono-code">${r.gw}</td><td class="p-1.5">${r.iface}</td></tr>`).join('')}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 4. DAHUA & AMER SWITCH WEB UI (Default Managed Switch Web UI)
+            const isDahua = dev.vendor === 'Dahua';
+            body.innerHTML = `
+                <div class="h-full flex bg-slate-50 text-xs">
+                    <div class="w-44 ${isDahua?'bg-slate-900':'bg-emerald-900'} text-white flex flex-col shrink-0">
+                        <div class="p-3 font-bold text-sm border-b border-white/15">${isDahua ? 'Dahua Switch Web' : 'Amer Networks Web'}</div>
+                        <div class="p-2 text-[11px] text-white/75 font-mono-code border-b border-white/10">${dev.model}</div>
+                        <div class="p-2 space-y-1">
+                            <div class="px-2 py-1.5 rounded bg-white/15 font-semibold">Dashboard & PoE</div>
+                            <div class="px-2 py-1.5 text-white/75">802.1Q VLAN (${dev.vlans.length})</div>
+                            <div class="px-2 py-1.5 text-white/75">Port Matrix (${dev.ports.length})</div>
+                        </div>
+                    </div>
+                    <div class="flex-1 p-4 overflow-y-auto light-scroll space-y-4">
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="p-3 bg-white border rounded-lg"><div class="text-slate-400">System IP</div><div class="font-bold font-mono-code text-sky-700">${dev.ip||'Unassigned'}</div></div>
+                            <div class="p-3 bg-white border rounded-lg"><div class="text-slate-400">Active Ports</div><div class="font-bold text-emerald-600">${dev.ports.filter(p=>p.connectedLinkId&&p.status==='up').length} / ${dev.ports.length}</div></div>
+                            <div class="p-3 bg-white border rounded-lg"><div class="text-slate-400">PoE Load</div><div class="font-bold text-amber-600">${poe.budget ? `${poe.used}W / ${poe.budget}W` : 'Non-PoE'}</div></div>
+                        </div>
+                        <div class="bg-white border rounded-lg p-3">
+                            <div class="flex justify-between items-center mb-2">
+                                <h4 class="font-bold text-slate-700">802.1Q VLAN Table</h4>
+                                <button onclick="addVlanPrompt('${dev.id}',${embeddedInBrowser})" class="px-2.5 py-1 bg-sky-600 text-white rounded font-semibold">+ Thêm VLAN</button>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                ${dev.vlans.map(v => `<span class="px-2.5 py-1 bg-slate-100 border rounded font-mono-code">VLAN <b>${v.id}</b> (${v.name})</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleFwRuleAction(devId, idx, emb) {
+            const d = state.devices.find(x => x.id === devId);
+            d.fwRules[idx].action = d.fwRules[idx].action === 'ALLOW' ? 'DENY' : 'ALLOW';
+            if (emb) navigatePcBrowser(d.ip); else renderModalContent();
+        }
+        function toggleFwRuleEnable(devId, idx, emb) {
+            const d = state.devices.find(x => x.id === devId);
+            d.fwRules[idx].enabled = !d.fwRules[idx].enabled;
+            if (emb) navigatePcBrowser(d.ip); else renderModalContent();
+        }
+        function addFwRule(devId, emb) {
+            const d = state.devices.find(x => x.id === devId);
+            d.fwRules.push({ id: d.fwRules.length + 1, name: `Rule-${d.fwRules.length+1}`, src: 'ANY', dst: 'ANY', service: 'ALL', action: 'ALLOW', enabled: true });
+            if (emb) navigatePcBrowser(d.ip); else renderModalContent();
+        }
+        function toggleNat(devId, emb) {
+            const d = state.devices.find(x => x.id === devId);
+            d.natEnabled = !d.natEnabled;
+            if (emb) navigatePcBrowser(d.ip); else renderModalContent();
+        }
+        function addVlanPrompt(devId, emb) {
+            const d = state.devices.find(x => x.id === devId);
+            const id = parseInt(prompt('Nhập VLAN ID (2-4094):', '30'));
+            if (!id || id < 2 || id > 4094) return;
+            if (!d.vlans.some(v => v.id === id)) d.vlans.push({ id, name: `VLAN_${id}` });
+            if (emb) navigatePcBrowser(d.ip); else renderModalContent();
+        }
+
+        // --- TAB 4: AUTHENTIC VENDOR CLI ---
+        function renderCliTab(dev, body) {
+            if (!state.cliState[dev.id]) {
+                state.cliState[dev.id] = {
+                    mode: 'user',
+                    history: [
+                        `===================================================`,
+                        ` ${dev.vendor} ${dev.model} CLI Console`,
+                        ` Gõ 'help' hoặc '?' để xem danh sách lệnh hỗ trợ.`,
+                        `===================================================`
+                    ]
+                };
+            }
+            const cli = state.cliState[dev.id];
+            const promptTxt = getCliPrompt(dev, cli);
+            body.innerHTML = `
+                <div class="h-full flex flex-col bg-slate-950 text-emerald-400 font-mono-code text-xs p-3.5 overflow-hidden">
+                    <div id="cliOutput" class="flex-1 overflow-y-auto whitespace-pre-wrap leading-relaxed mb-2">${cli.history.join('\n')}</div>
+                    <div class="flex items-center gap-2 border-t border-slate-800 pt-2">
+                        <span id="cliPrompt" class="text-sky-400 font-bold shrink-0">${promptTxt}</span>
+                        <input id="cliInput" type="text" autocomplete="off" class="flex-1 bg-transparent outline-none text-white" placeholder="Nhập lệnh CLI..." onkeydown="handleCliKey(event)">
+                    </div>
+                </div>
+            `;
+            setTimeout(() => {
+                const out = document.getElementById('cliOutput');
+                if (out) out.scrollTop = out.scrollHeight;
+                document.getElementById('cliInput')?.focus();
+            }, 40);
+        }
+
+        function getCliPrompt(dev, cli) {
+            if (dev.vendor === 'MikroTik') return `[admin@${dev.name}] >`;
+            if (dev.vendor === 'Fortinet') return `${dev.name} #`;
+            if (dev.vendor === 'Sophos') return `console>`;
+            if (dev.vendor === 'DrayTek') return `${dev.name}>`;
+            return cli.mode === 'config' ? `${dev.name}(config)#` : cli.mode === 'priv' ? `${dev.name}#` : `${dev.name}>`;
+        }
+
+        function handleCliKey(e) {
+            if (e.key !== 'Enter') return;
+            const input = e.target;
+            const raw = input.value.trim();
+            input.value = '';
+            const dev = state.devices.find(d => d.id === state.modalDeviceId);
+            const cli = state.cliState[dev.id];
+            cli.history.push(`${getCliPrompt(dev, cli)} ${raw}`);
+
+            const low = raw.toLowerCase();
+            const args = raw.split(/\s+/);
+
+            if (!raw) {}
+            else if (low === 'help' || low === '?') {
+                if (dev.vendor === 'MikroTik') {
+                    cli.history.push(`/system identity set name=<name>`, `/interface print`, `/ip address print`, `/ip route print`, `/ip firewall nat print`, `/ping <ip>`);
+                } else if (dev.vendor === 'Fortinet') {
+                    cli.history.push(`get system status`, `show system interface`, `get router info routing-table all`, `show firewall policy`, `execute ping <ip>`);
+                } else if (dev.vendor === 'Sophos') {
+                    cli.history.push(`system show status`, `network interface show`, `route show`, `firewall rule show`, `ping <ip>`);
+                } else if (dev.vendor === 'DrayTek') {
+                    cli.history.push(`sys status`, `wan status`, `lan status`, `ip route status`, `ping <ip>`);
+                } else {
+                    cli.history.push(`enable`, `conf t`, `hostname <name>`, `vlan <id>`, `show vlan`, `show poe`, `show ip int brief`, `show running-config`, `ping <ip>`, `exit`);
+                }
+            }
+            else if (low === 'enable' || low === 'en') cli.mode = 'priv';
+            else if (low.startsWith('conf')) cli.mode = 'config';
+            else if (low === 'exit') cli.mode = cli.mode === 'config' ? 'priv' : 'user';
+            else if (low.startsWith('hostname ') && args[1]) { dev.name = args[1]; renderWorkspace(); }
+            else if (low.startsWith('/system identity set name=')) { dev.name = raw.split('=')[1]; renderWorkspace(); }
+            else if (low.startsWith('vlan ') && parseInt(args[1])) {
+                const vid = parseInt(args[1]);
+                if (!dev.vlans.some(v => v.id === vid)) dev.vlans.push({ id: vid, name: `VLAN_${vid}` });
+                cli.history.push(`Đã tạo VLAN ${vid}`);
+            }
+            else if (low.includes('show vlan')) {
+                cli.history.push(`VLAN   Name`);
+                dev.vlans.forEach(v => cli.history.push(`${String(v.id).padEnd(6)} ${v.name}`));
+            }
+            else if (low.includes('show poe')) {
+                const poe = getPoEUsage(dev);
+                cli.history.push(poe.budget ? `PoE Budget: ${poe.used}W / ${poe.budget}W (${poe.powered.length} thiết bị)` : 'Không hỗ trợ PoE.');
+            }
+            else if (low.includes('interface') || low.includes('ip int') || low === 'lan status' || low === 'wan status') {
+                cli.history.push(`Port            Status   Mode     VLAN   Speed`);
+                dev.ports.slice(0, 12).forEach(p => cli.history.push(`${p.name.padEnd(15)} ${p.status.toUpperCase().padEnd(8)} ${p.mode.padEnd(8)} ${String(p.vlan).padEnd(6)} ${p.speed}`));
+                if (dev.ports.length > 12) cli.history.push(`... (+${dev.ports.length - 12} cổng khác)`);
+            }
+            else if (low.includes('status') || low.includes('running-config')) {
+                cli.history.push(`Vendor: ${dev.vendor} | Model: ${dev.model} | Hostname: ${dev.name} | IP: ${dev.ip || 'None'}`);
+            }
+            else if (low.includes('route')) {
+                dev.routes.forEach(r => cli.history.push(`Dst: ${r.dst} via ${r.gw} (${r.iface})`));
+            }
+            else if (low.includes('firewall')) {
+                dev.fwRules.forEach(r => cli.history.push(`Rule #${r.id} [${r.name}]: ${r.action} (${r.enabled?'ON':'OFF'})`));
+            }
+            else if (low.includes('ping ')) {
+                const ip = args[args.length - 1];
+                const target = state.devices.find(d => d.ip === ip);
+                if (!target) cli.history.push(`Pinging ${ip}: Request timed out.`);
+                else {
+                    const res = findNetworkPath(dev.id, target.id);
+                    cli.history.push(res.ok ? `Reply from ${ip} (${target.name}): bytes=32 time=1ms TTL=64 — Success (100%)` : `Failed: ${res.reason}`);
+                }
+            }
+            else {
+                cli.history.push(`% Lệnh không hợp lệ "${raw}". Gõ 'help' để xem hướng dẫn.`);
+            }
+
+            const out = document.getElementById('cliOutput');
+            out.textContent = cli.history.join('\n');
+            out.scrollTop = out.scrollHeight;
+            document.getElementById('cliPrompt').textContent = getCliPrompt(dev, cli);
+        }
+
+        // --- TAB 5: DESKTOP (PC / LAPTOP / SERVER: IP + CMD + LIVE WEB BROWSER) ---
+        function renderDesktopTab(dev, body) {
+            body.innerHTML = `
+                <div class="h-full flex flex-col p-3 gap-3 bg-slate-100">
+                    <!-- Quick Browser Bar -->
+                    <div class="bg-white border border-slate-300 rounded-lg p-2 flex items-center gap-2 shadow-xs">
+                        <span class="text-xs font-bold text-sky-700 shrink-0">🌐 Web Browser:</span>
+                        <input id="pcBrowserInput" type="text" value="${state.browserUrl || 'http://192.168.10.10'}" placeholder="Nhập http://<ip> (vd: 192.168.10.1, 192.168.10.10)" class="flex-1 text-xs font-mono-code border border-slate-300 rounded px-2.5 py-1 outline-none focus:border-sky-500" onkeydown="if(event.key==='Enter') navigatePcBrowser(this.value)">
+                        <button onclick="navigatePcBrowser(document.getElementById('pcBrowserInput').value)" class="px-3 py-1 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded">Truy cập</button>
+                        <button onclick="closePcBrowser()" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded">CMD</button>
+                    </div>
+
+                    <!-- Content Area: Either Live Web Browser OR Command Prompt -->
+                    <div id="pcDesktopView" class="flex-1 rounded-lg overflow-hidden border border-slate-300 bg-black flex flex-col">
+                        <div id="pcCmdOut" class="flex-1 p-3 text-slate-200 font-mono-code text-xs overflow-y-auto whitespace-pre-wrap">NetTracer OS [Version 11.0] — ${dev.name} (${dev.ip || 'No IP'})\nGõ 'ipconfig', 'ping <ip>', 'tracert <ip>', 'arp -a' hoặc nhập IP lên thanh Web Browser ở trên.\n</div>
+                        <div class="flex items-center gap-2 px-3 py-2 bg-slate-950 border-t border-slate-800 font-mono-code text-xs">
+                            <span class="text-emerald-400">C:\\&gt;</span>
+                            <input id="pcCmdIn" type="text" class="flex-1 bg-transparent outline-none text-white" placeholder="ping 192.168.10.10" onkeydown="handlePcCmd(event)">
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function navigatePcBrowser(rawUrl) {
+            const dev = state.devices.find(d => d.id === state.modalDeviceId);
+            const cleanIp = rawUrl.replace(/^https?:\/\//i, '').split('/')[0].trim();
+            state.browserUrl = `http://${cleanIp}`;
+            const view = document.getElementById('pcDesktopView');
+            const target = state.devices.find(d => d.ip === cleanIp);
+
+            if (!target) {
+                view.className = 'flex-1 rounded-lg overflow-hidden border border-slate-300 bg-white flex items-center justify-center p-6';
+                view.innerHTML = `<div class="text-center max-w-md"><div class="text-3xl mb-2">🌐</div><h3 class="font-bold text-slate-800 text-sm">Không thể truy cập ${cleanIp}</h3><p class="text-xs text-slate-500 mt-1">ERR_NAME_NOT_RESOLVED — Không có thiết bị nào trên sơ đồ mang địa chỉ IP này.</p></div>`;
+                return;
+            }
+            const res = findNetworkPath(dev.id, target.id);
+            if (!res.ok) {
+                view.className = 'flex-1 rounded-lg overflow-hidden border border-slate-300 bg-white flex items-center justify-center p-6';
+                view.innerHTML = `<div class="text-center max-w-md"><div class="text-3xl mb-2">⚠️</div><h3 class="font-bold text-rose-700 text-sm">Kết nối tới ${target.name} (${cleanIp}) bị từ chối!</h3><p class="text-xs text-slate-600 mt-1">Lý do: <b>${res.reason}</b></p></div>`;
+                return;
+            }
+            if (!target.managed) {
+                view.className = 'flex-1 rounded-lg overflow-hidden border border-slate-300 bg-white flex items-center justify-center p-6';
+                view.innerHTML = `<div class="text-center max-w-md"><h3 class="font-bold text-slate-800 text-sm">${target.name} (${target.model})</h3><p class="text-xs text-slate-500 mt-1">Thiết bị này là Unmanaged / không có giao diện Web quản trị.</p></div>`;
+                return;
+            }
+            view.className = 'flex-1 rounded-lg overflow-hidden border border-slate-300 bg-white';
+            renderWebGuiTab(target, view, true);
+        }
+
+        function closePcBrowser() { renderModalContent(); }
+
+        function handlePcCmd(e) {
+            if (e.key !== 'Enter') return;
+            const input = e.target; const raw = input.value.trim(); input.value = '';
+            const dev = state.devices.find(d => d.id === state.modalDeviceId);
+            const out = document.getElementById('pcCmdOut');
+            out.textContent += `\nC:\\> ${raw}\n`;
+            const args = raw.split(/\s+/); const cmd = (args[0]||'').toLowerCase();
+
+            if (cmd === 'ipconfig') {
+                out.textContent += `IPv4 Address : ${dev.ip||'0.0.0.0'}\nSubnet Mask  : ${dev.mask}\nGateway      : ${dev.gateway||'0.0.0.0'}\n`;
+            } else if (cmd === 'ping' && args[1]) {
+                const t = state.devices.find(d => d.ip === args[1]);
+                if (!t) out.textContent += `Request timed out.\n`;
+                else {
+                    const res = findNetworkPath(dev.id, t.id);
+                    out.textContent += res.ok ? `Reply from ${args[1]} (${t.name}): bytes=32 time=1ms TTL=64\nReply from ${args[1]}: bytes=32 time=1ms TTL=64\n` : `Failed: ${res.reason}\n`;
+                }
+            } else if (cmd === 'tracert' && args[1]) {
+                const t = state.devices.find(d => d.ip === args[1]);
+                if (!t) out.textContent += `Unable to resolve target ${args[1]}.\n`;
+                else {
+                    const res = findNetworkPath(dev.id, t.id);
+                    res.path.forEach((id, i) => {
+                        const d = state.devices.find(x => x.id === id);
+                        out.textContent += `  ${i+1}    1 ms    ${d.ip || 'L2-Switch'} [${d.name}]\n`;
+                    });
+                    if (!res.ok) out.textContent += `  *    Request timed out (${res.reason})\n`;
+                }
+            } else if (cmd === 'arp') {
+                state.devices.filter(d => d.ip).forEach(d => out.textContent += `  ${d.ip.padEnd(16)} dynamic   ${d.name}\n`);
+            } else if (cmd === 'cls') out.textContent = '';
+            else out.textContent += `Lệnh hỗ trợ: ipconfig, ping <ip>, tracert <ip>, arp -a, cls\n`;
+            out.scrollTop = out.scrollHeight;
+        }
+
+        // ==========================================
+        // 9. PRELOADED LAB PRESETS & JSON SAVE/LOAD
+        // ==========================================
+        function clearWorkspace() {
+            state.devices = []; state.links = []; state.notes = []; state.pdus = [];
+            simReset(); renderWorkspace(); renderPDUTable();
+            showToast('Đã làm mới không gian làm việc.', 'info');
+        }
+
+        function findCatalogIdx(cat, model) {
+            return CATALOG[cat].findIndex(x => x.model === model);
+        }
+
+        function loadPreset(preset) {
+            clearWorkspace();
+            if (preset === 'cctv_forti') {
+                const fg = addDeviceFromCatalog('routers_fw', findCatalogIdx('routers_fw', 'FortiGate 100F'), 440, 40, { name: 'FortiGate-100F', ip: '192.168.10.1' });
+                const core = addDeviceFromCatalog('dahua_sw', findCatalogIdx('dahua_sw', 'DH-S5500-24GF4XF-E'), 440, 180, { name: 'Dahua-Core-S5500', ip: '192.168.10.2', gateway: '192.168.10.1' });
+                const poe = addDeviceFromCatalog('dahua_sw', findCatalogIdx('dahua_sw', 'DH-PFS4226-24ET-360'), 220, 310, { name: 'Dahua-PoE-360W', ip: '192.168.10.3', gateway: '192.168.10.1' });
+                const cam1 = addDeviceFromCatalog('dahua_elv', findCatalogIdx('dahua_elv', 'IPC-HFW5459T1-ASE-PV-PRO'), 80, 440, { name: 'Cam-TiOC-1', ip: '192.168.10.21', gateway: '192.168.10.1' });
+                const cam2 = addDeviceFromCatalog('dahua_elv', findCatalogIdx('dahua_elv', 'IPC-HFW4441T-AS'), 260, 440, { name: 'Cam-4MP-2', ip: '192.168.10.22', gateway: '192.168.10.1' });
+                const nvr = addDeviceFromCatalog('dahua_elv', findCatalogIdx('dahua_elv', 'ETNVR5432-EI'), 650, 290, { name: 'Dahua-NVR5432', ip: '192.168.10.10', gateway: '192.168.10.1' });
+                const pc = addDeviceFromCatalog('end', 0, 650, 430, { name: 'Admin-PC', ip: '192.168.10.50', gateway: '192.168.10.1' });
+
+                createLink(fg.id, 'x1', core.id, 'XGE1/1/1', 'fiber');
+                createLink(core.id, 'SFP1/0/1', poe.id, 'Combo-1', 'fiber');
+                createLink(poe.id, 'PoE-1', cam1.id, 'Eth0-PoE1', 'straight');
+                createLink(poe.id, 'PoE-2', cam2.id, 'Eth0-PoE1', 'straight');
+                createLink(core.id, 'GE1/0/1', nvr.id, 'LAN1', 'straight');
+                createLink(core.id, 'GE1/0/2', pc.id, 'FastEthernet0', 'straight');
+
+                state.notes.push({ id: nextId('n'), x: 640, y: 40, text: '💡 Thử mở Admin-PC ➔ Web Browser ➔ gõ http://192.168.10.10 để xem Camera trực tiếp trên NVR!' });
+                showToast('Đã tải Lab 1: CCTV Dahua + Core 10G + FortiGate 100F', 'success');
+            } else if (preset === 'office_mikrotik') {
+                const mt = addDeviceFromCatalog('routers_fw', findCatalogIdx('routers_fw', 'RB5009UG+S+IN'), 420, 45, { name: 'MikroTik-RB5009', ip: '10.10.0.1' });
+                const core = addDeviceFromCatalog('amer_sw', findCatalogIdx('amer_sw', 'SR24G4X'), 420, 185, { name: 'Amer-SR24G4X', ip: '10.10.0.2', gateway: '10.10.0.1' });
+                const poe = addDeviceFromCatalog('amer_sw', findCatalogIdx('amer_sw', 'SR24G2S-POE'), 220, 320, { name: 'Amer-SR24G2S-POE', ip: '10.10.0.3', gateway: '10.10.0.1' });
+                const pc1 = addDeviceFromCatalog('end', 0, 120, 450, { name: 'PC-KeToan', ip: '10.10.0.11', gateway: '10.10.0.1' });
+                const phone = addDeviceFromCatalog('end', 3, 300, 450, { name: 'IP-Phone-1', ip: '10.10.0.12', gateway: '10.10.0.1' });
+                const srv = addDeviceFromCatalog('end', 2, 620, 320, { name: 'ERP-Server', ip: '10.10.0.100', gateway: '10.10.0.1' });
+
+                createLink(mt.id, 'sfp-sfpplus1', core.id, 'SFP+-1', 'fiber');
+                createLink(core.id, 'SFP+-2', poe.id, 'SFP-1', 'fiber');
+                createLink(poe.id, 'PoE-1', pc1.id, 'FastEthernet0', 'straight');
+                createLink(poe.id, 'PoE-2', phone.id, 'Eth0-PoE1', 'straight');
+                createLink(core.id, 'GE-1', srv.id, 'Gigabit0', 'straight');
+                showToast('Đã tải Lab 2: Văn phòng VLAN MikroTik + Amer Networks', 'success');
+            } else if (preset === 'multiwan_sophos') {
+                const dt = addDeviceFromCatalog('routers_fw', findCatalogIdx('routers_fw', 'Vigor3910'), 260, 50, { name: 'DrayTek-Vigor3910', ip: '172.16.1.1' });
+                const sp = addDeviceFromCatalog('routers_fw', findCatalogIdx('routers_fw', 'XGS 2100'), 500, 50, { name: 'Sophos-XGS2100', ip: '172.16.1.2', gateway: '172.16.1.1' });
+                const sw = addDeviceFromCatalog('dahua_sw', findCatalogIdx('dahua_sw', 'DH-CS4226-24ET-375'), 380, 200, { name: 'Dahua-CS4226', ip: '172.16.1.3', gateway: '172.16.1.2' });
+                const cam = addDeviceFromCatalog('dahua_elv', findCatalogIdx('dahua_elv', 'IPC-HFW4441T-AS'), 200, 350, { name: 'Cam-Sanh', ip: '172.16.1.21', gateway: '172.16.1.2' });
+                const nvr = addDeviceFromCatalog('dahua_elv', findCatalogIdx('dahua_elv', 'ETNVR5232-EI'), 380, 350, { name: 'Dahua-NVR5232', ip: '172.16.1.10', gateway: '172.16.1.2' });
+                const pc = addDeviceFromCatalog('end', 1, 560, 350, { name: 'Laptop-IT', ip: '172.16.1.50', gateway: '172.16.1.2' });
+
+                createLink(dt.id, 'LAN1', sp.id, 'Port1', 'straight');
+                createLink(sp.id, 'Port2', sw.id, 'PoE-1', 'straight');
+                createLink(sw.id, 'PoE-2', cam.id, 'Eth0-PoE1', 'straight');
+                createLink(sw.id, 'PoE-3', nvr.id, 'LAN1', 'straight');
+                createLink(sw.id, 'PoE-4', pc.id, 'FastEthernet0', 'straight');
+                showToast('Đã tải Lab 3: Multi-WAN DrayTek + Sophos XGS + Dahua', 'success');
+            }
+            renderWorkspace();
+        }
+
+        function exportJSON() {
+            const data = JSON.stringify({ devices: state.devices, links: state.links, notes: state.notes }, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `nettracer-elv-${Date.now()}.json`; a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất file JSON.', 'success');
+        }
+
+        function importJSON(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const p = JSON.parse(ev.target.result);
+                    state.devices = p.devices || []; state.links = p.links || []; state.notes = p.notes || [];
+                    renderWorkspace(); showToast('Đã nhập sơ đồ thành công!', 'success');
+                } catch { showToast('File JSON không hợp lệ!', 'error'); }
+            };
+            reader.readAsText(file); e.target.value = '';
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+            el.className = `${bg} text-white text-xs px-3.5 py-2 rounded-lg shadow-xl border border-white/15 transition-opacity duration-300`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+        }
+    </script>
+</body>
+</html>
